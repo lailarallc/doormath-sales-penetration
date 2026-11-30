@@ -38,14 +38,14 @@ packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:
 packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:145	2024-W40	202440	CHP-SB-006 late launch week (no scans before)	store-universe generator parameter (vendored package, seed 42); not a warehouse read	fixed-input	no
 packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:15	door_count: 40	40	Regional Group door count	store-universe seed constant (vendored package; mirrors platform universe, canon stores_total 640)	restatement	no
 packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:21	range(1, 11)	50	SKU list: 5 product lines x 10 SKUs (lines 21-37)	constant; canon universe.skus_total	restatement	no
-packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:7	"pd.Timestamp(""2025-12-29"")"	20251229	DEMO_AS_OF_DATE, demo as-of date (Monday after last scan week 2025-12-27)	constant; canon data tail scan 2025-12-27	fixed-input	yes
+packages/cinderhaven-store-universe/src/cinderhaven_store_universe/constants.py:7	"pd.Timestamp(""2025-12-29"")"	20251229	DEMO_AS_OF_DATE, demo as-of date (Monday after last scan week 2025-12-27) [not a keyable figure: date constant (DEMO_AS_OF_DATE); follows data_windows.tail_scan 2025-12-27 + 2 days, so it moves only if the scan window]	constant; canon data tail scan 2025-12-27	fixed-input	no
 packages/cinderhaven-store-universe/tests/test_canonical.py:124	== 104	104	asserts scan weeks 2024-W01..2025-W52	store-universe scans.py; canon volume.scan_weeks.trailing_24m	restatement	no
-packages/cinderhaven-store-universe/tests/test_canonical.py:139	"pd.Timestamp(""2025-12-29"")"	20251229	asserts demo as-of date	constants.py:7	fixed-input	yes
+packages/cinderhaven-store-universe/tests/test_canonical.py:139	"pd.Timestamp(""2025-12-29"")"	20251229	asserts demo as-of date [not a keyable figure: test assertion of the DEMO_AS_OF_DATE date constant (constants.py:7)]	constants.py:7	fixed-input	no
 packages/cinderhaven-store-universe/tests/test_canonical.py:23	RET-WALMART: 180	180	asserts Walmart doors (lines 23-28 assert all six)	store-universe constants.py:10-15	restatement	no
 packages/cinderhaven-store-universe/tests/test_canonical.py:55	== 50	50	asserts SKU count	canon universe.skus_total	restatement	no
 packages/cinderhaven-store-universe/tests/test_canonical.py:58	== 5	5	asserts product line count	canon universe.product_lines	restatement	no
-tests/test_calculations.py:193	"pd.Timestamp(""2025-12-29"")"	20251229	asserts demo as-of date	store-universe constants.py:7	fixed-input	yes
-tests/test_calculations.py:229	2025-12-29	20251229	asserts scorecard generation date = demo as-of	store-universe constants.py:7	fixed-input	yes
+tests/test_calculations.py:193	"pd.Timestamp(""2025-12-29"")"	20251229	asserts demo as-of date [not a keyable figure: test assertion of the DEMO_AS_OF_DATE date constant (store-universe constants.py:7)]	store-universe constants.py:7	fixed-input	no
+tests/test_calculations.py:229	2025-12-29	20251229	asserts scorecard generation date = demo as-of [not a keyable figure: test assertion that scorecard date = DEMO_AS_OF_DATE; a date]	store-universe constants.py:7	fixed-input	no
 tests/test_demo_golden.py:47	== 21195	21195	demo authorized store-SKU pairs (exception denominator)	seeded store universe (authorization.py) via app/views/exceptions.py	fixed-input	no
 tests/test_demo_golden.py:48	== 3253	3253	demo exception rows (authorized, silent > 4 weeks)	seeded store universe via app/views/exceptions.py	fixed-input	no
 tests/test_demo_golden.py:51	== 103	103	demo max weeks silent	seeded store universe via app/views/exceptions.py	fixed-input	no
