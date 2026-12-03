@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Distribution penetration dashboard for CPG brands. Tracks door counts, ACV%, TDP trends, and the authorization-vs-scanning gap. Part of the Cinderhaven 5-tool sales analytics suite (tool #1). Portfolio piece for lailarallc.com.
+Distribution penetration dashboard for CPG brands. Tracks door counts, tier-weighted distribution, TDP trends, and the authorization-vs-scanning gap. Part of the Cinderhaven 5-tool sales analytics suite (tool #1). Portfolio piece for lailarallc.com.
 
 ## Stack
 
@@ -29,7 +29,7 @@ No dash-bootstrap-components — lailara-frame.css is the design system.
 - Dates come from the last week in the data (`DATA_AS_OF`); never use `datetime.now()`
 - Show retailer labels (`reference/retailer_display_labels.json`), never a real retailer name; no em or en dashes in page text
 - "Retailer" not "banner" — consistent terminology throughout
-- All charts: Economist style, SVG-based, horizontal gridlines only, text labels on every data point (trend lines: end-of-line labels only, so none overlap)
+- All charts: Economist style, SVG-based, horizontal gridlines only, text labels on every data point (trend charts: values in a list under the chart)
 - Click-to-pin interactions (not hover tooltips) per Lailara design system
 
 Never write secrets, tokens, or passwords into tracked files, READMEs, or commit messages — use environment variables and secret stores only.

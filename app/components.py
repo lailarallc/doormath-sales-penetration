@@ -51,10 +51,10 @@ TERM_DEFINITIONS = {
         "carry it, as a count and a percentage.",
     ),
     "acv": (
-        "ACV% (tier-weighted distribution)",
+        "Tier-weighted distribution",
         "Of the authorized item-store pairs, the share that is actually "
         "scanning, weighted by store volume tier (high = 3, medium = 2, low = 1) as a "
-        "proxy for dollar volume. It is not true all-commodity volume. Being in 30% "
+        "proxy for dollar volume. It is not true all-commodity volume (ACV). Being in 30% "
         "of the largest stores is worth far more reach than 30% of small ones. Every authorized pair "
         "contributes its store's weight to the denominator, so a store with 50 "
         "authorized items but only 30 scanning contributes 60% of its potential "
@@ -66,15 +66,15 @@ TERM_DEFINITIONS = {
         "Each item's share of total addressable store weight, summed across "
         "your items. It captures both breadth (how many doors) and depth (how "
         "many of your items per door) in a single number. Note the base differs "
-        "from ACV%: TDP divides by every addressable store counted once, while "
-        "ACV% divides by every authorized item-store pair. The two therefore do "
+        "from tier-weighted distribution: TDP divides by every addressable store counted once, while "
+        "tier-weighted distribution divides by every authorized item-store pair. The two therefore do "
         "not add up to one another: TDP measures reach across the market, "
-        "ACV% measures execution against authorizations.",
+        "tier-weighted distribution measures execution against authorizations.",
     ),
     "unweighted": (
         "Unweighted distribution",
         "The raw percentage of stores carrying the item, treating every store "
-        "equally regardless of size. The plain-count companion to ACV%.",
+        "equally regardless of size. The plain-count companion to tier-weighted distribution.",
     ),
     "slow_leak": (
         "Slow leak (slow-leak detection)",

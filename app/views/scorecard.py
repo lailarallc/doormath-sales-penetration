@@ -284,7 +284,7 @@ def _build_retailer_table(rows):
                 html.Th("Retailer", style=th_style()),
                 html.Th("Scanning / Authorized", style=th_style()),
                 html.Th("Penetration %", style=th_style(align="right")),
-                html.Th("ACV%", style=th_style(align="right")),
+                html.Th("Tier-weighted distribution", style=th_style(align="right")),
                 html.Th("TDP", style=th_style(align="right")),
                 html.Th("Δ vs Prior Qtr", style=th_style(align="right")),
             ]
@@ -339,7 +339,7 @@ def _build_product_line_table(rows):
                 html.Th("Product Line", style=th_style()),
                 html.Th("Scanning / Authorized", style=th_style()),
                 html.Th("Penetration %", style=th_style(align="right")),
-                html.Th("ACV%", style=th_style(align="right")),
+                html.Th("Tier-weighted distribution", style=th_style(align="right")),
                 html.Th("Δ vs Prior Qtr", style=th_style(align="right")),
             ]
         ),

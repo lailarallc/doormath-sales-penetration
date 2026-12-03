@@ -33,7 +33,8 @@ def test_trends_layout_has_aria_labels():
 
     result = layout()
     all_text = str(result)
-    assert "ACV" in all_text
+    assert "Tier-weighted distribution by Retailer" in all_text
+    assert "ACV%" not in all_text
     assert "TDP" in all_text
 
 
@@ -116,56 +117,43 @@ def test_tdp_chart_values_are_positive():
             assert y_val >= 0, f"TDP value {y_val} should not be negative"
 
 
-# -- End-of-line labels --
+# -- Values list --
 
 
-def test_acv_chart_labels_line_ends_only():
-    """Every trace on the ACV% chart is unlabeled per point; each retailer has one end label."""
+def test_value_list_has_every_retailer_and_the_median_in_dark_text():
+    from app.views.trends import RETAILER_COLORS, _value_list
+
+    data = {r: {"Q4 2025": 0.9 + i / 100} for i, r in enumerate(RETAILER_COLORS)}
+    rows = _value_list(data, ["Q4 2025"], lambda v: f"{v * 100:.1f}%").children
+    assert len(rows) == len(data) + 1
+    for row in rows:
+        dot, name, number = row.children
+        assert dot.style["backgroundColor"] and number.children.endswith("%")
+        assert getattr(name, "style", None) is None and getattr(number, "style", None) is None
+
+
+def test_trend_charts_carry_no_labels():
     from app.calculations import quarters_in_range
-    from app.views.trends import _build_acv_chart, _compute_acv_by_retailer
+    from app.views import trends
 
-    quarters = quarters_in_range("Q1 2025", "Q4 2025")
-    acv_data = _compute_acv_by_retailer(DEFAULT_FILTER_STATE, quarters)
-    fig = _build_acv_chart(acv_data, quarters)
-
-    for trace in fig.data:
-        assert "text" not in trace.mode
-    ys = sorted(a.y for a in fig.layout.annotations)
-    assert len(ys) == len(fig.data)  # every retailer plus the median
-    lo, hi = fig.layout.yaxis.range
-    assert all(b - a >= (hi - lo) * 0.05 for a, b in zip(ys, ys[1:]))
-
-
-def test_tdp_chart_labels_line_ends_only():
-    """Every trace on the TDP chart is unlabeled per point; each retailer has one end label."""
-    from app.calculations import quarters_in_range
-    from app.views.trends import _build_tdp_chart, _compute_tdp_by_retailer
-
-    quarters = quarters_in_range("Q1 2025", "Q4 2025")
-    tdp_data = _compute_tdp_by_retailer(DEFAULT_FILTER_STATE, quarters)
-    fig = _build_tdp_chart(tdp_data, quarters)
-
-    for trace in fig.data:
-        assert "text" not in trace.mode
-    ys = sorted(a.y for a in fig.layout.annotations)
-    assert len(ys) == len(fig.data)  # every retailer plus the median
-    lo, hi = fig.layout.yaxis.range
-    assert all(b - a >= (hi - lo) * 0.05 for a, b in zip(ys, ys[1:]))
+    q = quarters_in_range("Q1 2025", "Q4 2025")
+    for fig in (
+        trends._build_acv_chart(trends._compute_acv_by_retailer(DEFAULT_FILTER_STATE, q), q),
+        trends._build_tdp_chart(trends._compute_tdp_by_retailer(DEFAULT_FILTER_STATE, q), q),
+    ):
+        assert not fig.layout.annotations
+        assert all("text" not in t.mode for t in fig.data)
 
 
 # -- Y-axis range --
 
 
-def test_acv_chart_y_axis_starts_at_zero():
-    """ACV% chart y-axis range always starts at 0, regardless of data range."""
-    from app.calculations import quarters_in_range
-    from app.views.trends import _build_acv_chart, _compute_acv_by_retailer
+def test_tier_axis_is_95_to_100_and_never_hides_a_line():
+    from app.views.trends import _tier_axis_text, _tier_y_range
 
-    quarters = quarters_in_range("Q1 2025", "Q4 2025")
-    acv_data = _compute_acv_by_retailer(DEFAULT_FILTER_STATE, quarters)
-    fig = _build_acv_chart(acv_data, quarters)
-
-    assert fig.layout.yaxis.range[0] == 0
+    assert _tier_y_range([97.6, 99.2]) == [95, 100]
+    assert _tier_y_range([83.0, 99.2]) == [80, 100]
+    assert "from 95% to 100%" in _tier_axis_text([95, 100])
 
 
 # -- Footnotes --

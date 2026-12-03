@@ -30,8 +30,16 @@ this period" for slow leaks. No new login; the script that made one is deleted.
 **The login is accepted.** It cannot write the four tables the app reads. It can write one
 table owned by the velocity tool, which already uses it live. Owner knows and accepts this.
 
-**Trend lines carry end labels only.** This replaces the per-point label rule on the Trends
-tab, because all retailers sit between 97% and 100% and the labels overlapped.
+**Trend values sit in a list under each chart, in dark text with a colored dot.** No labels on
+the lines. This replaces the per-point label rule on the Trends tab.
+
+**The tier-weighted axis runs from 95% to 100%, not from 0.** Owner's choice; the footnote says
+so. It widens in steps of 5 only if a filter takes a line below 95%, and the footnote follows.
+
+**"ACV%" is shown as "Tier-weighted distribution" everywhere.** It is not true ACV.
+
+**The dollar card leads with the count of pairs.** The dollars read high, so they sit in the
+sentence in normal text.
 
 **The gap chart plots the gap, not scanning plus gap.** Owner's choice. The
 product line chart does the same, for the end quarter, in one color.

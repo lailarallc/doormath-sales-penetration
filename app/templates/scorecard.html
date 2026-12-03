@@ -270,7 +270,7 @@
       <th>Retailer</th>
       <th>Scanning / Authorized</th>
       <th class="right">Penetration %</th>
-      <th class="right">ACV%</th>
+      <th class="right">Tier-weighted distribution</th>
       <th class="right">TDP</th>
       <th class="right">&Delta; vs Prior Qtr</th>
     </tr>
@@ -300,7 +300,7 @@
       <th>Product Line</th>
       <th>Scanning / Authorized</th>
       <th class="right">Penetration %</th>
-      <th class="right">ACV%</th>
+      <th class="right">Tier-weighted distribution</th>
       <th class="right">&Delta; vs Prior Qtr</th>
     </tr>
   </thead>
@@ -323,10 +323,10 @@
 <!-- Gap value: secondary to the distribution metrics, printed with its method. -->
 {% if gap_pairs %}
 <div class="revenue-note">
-  <strong>{{ revenue_at_risk }} a year</strong> in missing sales on
-  {{ "{:,}".format(gap_pairs) }} authorized pairs not scanning.
+  <strong>{{ "{:,}".format(gap_pairs) }} authorized pairs not scanning.</strong>
+  At comparable-store sales, that is {{ revenue_at_risk }} a year in missing sales.
   {{ revenue_method }}
-  {% if revenue_flag %}<strong>{{ revenue_flag }}</strong>{% endif %}
+  {% if revenue_flag %}{{ revenue_flag }}{% endif %}
 </div>
 {% endif %}
 

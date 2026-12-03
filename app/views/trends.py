@@ -132,51 +132,53 @@ def _compute_slow_leak_annotations(filters, quarters):
 # -- Chart builders --
 
 
-def _add_endline_labels(fig, labels, y_range):
-    """Add right-edge annotations for each series, spaced apart and kept inside y_range.
-
-    labels: list of dicts with keys 'y', 'name', 'color', 'value_str'.
-    """
-    if not labels:
-        return
-    gap = (y_range[1] - y_range[0]) * 0.055
-    labels.sort(key=lambda lb: lb["y"])
-    for i in range(1, len(labels)):
-        labels[i]["y"] = max(labels[i]["y"], labels[i - 1]["y"] + gap)
-    overflow = max(0, labels[-1]["y"] - y_range[1])
-    for lb in labels:
-        lb["y"] -= overflow
-    for lb in labels:
-        fig.add_annotation(
-            x=1.0,
-            y=lb["y"],
-            xref="paper",
-            text=f"{lb['name']}  {lb['value_str']}",
-            showarrow=False,
-            xanchor="left",
-            yanchor="middle",
-            font=dict(family=FONT_SANS, size=11, color=lb["color"]),
+def _value_list(data, quarters, fmt):
+    """Last-quarter values under a chart: a dot in the line's color, then dark text."""
+    last = quarters[-1]
+    rows = [
+        (
+            data[r].get(last, 0.0),
+            _RETAILER_NAMES.get(r, r),
+            RETAILER_COLORS.get(r, TEAL_SEQUENTIAL[0]),
         )
+        for r in data
+    ]
+    rows.append((statistics.median(v for v, _, _ in rows), "Median (dashed line)", REFERENCE))
+    rows.sort(key=lambda row: -row[0])
+    return html.Ul(
+        [
+            html.Li(
+                [
+                    html.Span(className="value-dot", style={"backgroundColor": color}),
+                    html.Span(name, className="value-name"),
+                    html.Span(fmt(value), className="value-number"),
+                ]
+            )
+            for value, name, color in rows
+        ],
+        className="value-list",
+        **{"aria-label": f"Values for {last}"},
+    )
 
 
-def _auto_y_range(all_values, suffix_pct=False, start_at_zero=False):
-    """Compute a Y-axis range with ~10% padding around the data extremes.
+def _tier_axis_text(y_range):
+    return (
+        f"Y-axis runs from {y_range[0]:.0f}% to {y_range[1]:.0f}%, not from 0, "
+        "so the lines can be told apart."
+    )
 
-    start_at_zero forces the lower bound to 0 instead of trimming to the
-    data minimum — used for ACV% so the chart never visually exaggerates
-    the gap between retailers.
-    """
+
+def _tier_y_range(values):
+    """95% to 100%, widened in steps of 5 only when a line falls below 95%."""
+    return [min(95, int(min(values, default=95) // 5 * 5)), 100]
+
+
+def _auto_y_range(all_values):
+    """Compute a Y-axis range with padding around the data extremes."""
     if not all_values:
         return None
-    data_min = min(all_values)
-    data_max = max(all_values)
-    span = data_max - data_min
-    padding = max(span * 0.15, 2.0)
-    y_min = 0 if start_at_zero else max(0, data_min - padding)
-    y_max = data_max + padding
-    if suffix_pct:
-        y_max = min(100, y_max)
-    return [round(y_min, 1), round(y_max, 1)]
+    padding = max((max(all_values) - min(all_values)) * 0.15, 2.0)
+    return [round(max(0, min(all_values) - padding), 1), round(max(all_values) + padding, 1)]
 
 
 def _build_acv_chart(acv_data, quarters, selected_point=None):
@@ -184,8 +186,7 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
 
     Each retailer gets a unique color, line dash, and marker symbol so all 6
     lines are visually distinguishable even when values cluster tightly.
-    Y-axis always starts at 0% so the gap between retailers is never
-    visually exaggerated by a trimmed axis.
+    The y-axis runs from 95% to 100% so the lines can be told apart; the footnote says so.
     """
     fig = go.Figure()
 
@@ -235,35 +236,14 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
                 name=name,
                 line=dict(color=color, width=2.5, dash=dash),
                 marker=dict(color=color, size=8, symbol=symbol),
+                cliponaxis=False,
                 opacity=opacity,
                 customdata=[ret_id] * len(quarters),
                 text=[f"{v:.1f}%" for v in pct_values],
             )
         )
 
-    # Y-axis starts at 0 — ACV% must never visually exaggerate small gaps
-    # between retailers by trimming the axis to the data minimum.
-    y_range = _auto_y_range(all_pct_values, suffix_pct=True, start_at_zero=True)
-
-    # End-of-line labels for each retailer
-    endline = [
-        {
-            "y": median_pcts[-1],
-            "name": "Median",
-            "color": TEXT_SECONDARY,
-            "value_str": f"{median_pcts[-1]:.1f}%",
-        }
-    ]
-    for ret_id in sorted(acv_data.keys()):
-        final_val = acv_data[ret_id].get(quarters[-1], 0.0) * 100
-        endline.append(
-            {
-                "y": final_val,
-                "name": _RETAILER_NAMES.get(ret_id, ret_id),
-                "color": RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0]),
-                "value_str": f"{final_val:.1f}%",
-            }
-        )
+    y_range = _tier_y_range(all_pct_values)
 
     fig.update_layout(
         **economist_layout(
@@ -283,12 +263,10 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
                 title=None,
             ),
             showlegend=False,
-            margin=dict(l=40, r=170, t=20, b=50),
-            height=400,
+            margin=dict(l=40, r=16, t=20, b=50),
+            height=340,
         )
     )
-
-    _add_endline_labels(fig, endline, y_range)
 
     return fig
 
@@ -344,6 +322,7 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
                 name=name,
                 line=dict(color=color, width=2.5, dash=dash),
                 marker=dict(color=color, size=8, symbol=symbol),
+                cliponaxis=False,
                 opacity=opacity,
                 customdata=[ret_id] * len(quarters),
                 text=[f"{v:.1f}" for v in true_values],
@@ -352,25 +331,6 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
         )
 
     y_range = _auto_y_range(all_values)
-
-    endline = [
-        {
-            "y": median_vals[-1],
-            "name": "Median",
-            "color": TEXT_SECONDARY,
-            "value_str": f"{median_vals[-1]:.1f}",
-        }
-    ]
-    for ret_id in sorted(tdp_data.keys()):
-        true_final = tdp_data[ret_id].get(quarters[-1], 0.0)
-        endline.append(
-            {
-                "y": true_final,
-                "name": _RETAILER_NAMES.get(ret_id, ret_id),
-                "color": RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0]),
-                "value_str": f"{true_final:.1f}",
-            }
-        )
 
     fig.update_layout(
         **economist_layout(
@@ -389,12 +349,10 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
                 range=y_range,
             ),
             showlegend=False,
-            margin=dict(l=40, r=170, t=20, b=50),
-            height=400,
+            margin=dict(l=40, r=16, t=20, b=50),
+            height=340,
         )
     )
-
-    _add_endline_labels(fig, endline, y_range)
 
     return fig
 
@@ -407,20 +365,36 @@ def layout():
     return html.Div(
         [
             html.H2(
-                "ACV% by Retailer", className="ll-section-title", style={"color": INK}
+                "Tier-weighted distribution by Retailer",
+                className="ll-section-title",
+                style={"color": INK},
             ),
             html.Div(
                 dcc.Graph(
                     id="tr-acv-chart",
                     config=CHART_CONFIG,
                 ),
-                **{"aria-label": "ACV percent trend by retailer over time"},
+                **{"aria-label": "Tier-weighted distribution trend by retailer over time"},
             ),
+            html.Div(id="tr-acv-list"),
             chart_footnote(
-                "Source: Cinderhaven synthetic POS scan data. ACV% here is weighted by store "
-                "volume tier (high = 3, medium = 2, low = 1) across authorized item-store pairs, by "
-                "quarter. It is not true all-commodity volume. "
-                "Dashed line is the cross-retailer median. Y-axis starts at 0."
+                "Source: Cinderhaven synthetic POS scan data. Share of authorized item-store "
+                "pairs scanning, weighted by store volume tier (high = 3, medium = 2, "
+                "low = 1), by quarter. It is not true all-commodity volume (ACV). "
+                "Gray dashed line is the cross-retailer median.",
+            ),
+            html.P(
+                _tier_axis_text([95, 100]),
+                id="tr-acv-axis",
+                className="chart-footnote",
+                style={
+                    "fontFamily": FONT_SANS,
+                    "fontSize": "11px",
+                    "fontStyle": "italic",
+                    "color": TEXT_SECONDARY,
+                    "margin": "0",
+                    "lineHeight": "1.4",
+                },
             ),
             term_disclosure("acv", inline=True),
             html.H2(
@@ -435,11 +409,13 @@ def layout():
                 ),
                 **{"aria-label": "TDP trend by retailer over time"},
             ),
+            html.Div(id="tr-tdp-list"),
             chart_footnote(
                 "Source: Cinderhaven synthetic POS scan data. TDP sums each item's "
                 "share of total addressable store weight, by quarter. Its base differs "
-                "from ACV% above, so the two do not add up to one another. Dashed line "
-                "is the cross-retailer median."
+                "from tier-weighted distribution above, so the two do not add up to one "
+                "another. Gray dashed line is the cross-retailer median. Y-axis is fitted "
+                "to the data and does not start at 0."
             ),
             term_disclosure("tdp", inline=True),
             html.Div(id="tr-callout-area"),
@@ -479,13 +455,16 @@ def _slow_leak_note(text):
     Output("tr-acv-chart", "figure"),
     Output("tr-tdp-chart", "figure"),
     Output("tr-slow-leak-annotations", "children"),
+    Output("tr-acv-list", "children"),
+    Output("tr-tdp-list", "children"),
+    Output("tr-acv-axis", "children"),
     Input("filter-state", "data"),
     Input("main-tabs", "value"),
 )
 def _update_trends_charts(filter_json, active_tab):
     """Recompute ACV% and TDP charts when filters change."""
     if active_tab != "trends":
-        return no_update, no_update, no_update
+        return (no_update,) * 6
     filters = json.loads(filter_json) if filter_json else {}
 
     start_q = filters.get("start_quarter", "Q1 2025")
@@ -495,10 +474,11 @@ def _update_trends_charts(filter_json, active_tab):
     if not quarters or not filters.get("retailers"):
         empty = go.Figure()
         empty.update_layout(**economist_layout())
-        return empty, empty, [
+        note = [
             _slow_leak_heading(),
             _slow_leak_note("Select at least one retailer and quarter to check."),
         ]
+        return empty, empty, note, [], [], ""
 
     # Compute per-retailer metrics across quarters
     acv_data = _compute_acv_by_retailer(filters, quarters)
@@ -530,7 +510,14 @@ def _update_trends_charts(filter_json, active_tab):
             )
         )
 
-    return acv_fig, tdp_fig, leak_children
+    return (
+        acv_fig,
+        tdp_fig,
+        leak_children,
+        _value_list(acv_data, quarters, lambda v: f"{v * 100:.1f}%"),
+        _value_list(tdp_data, quarters, lambda v: f"{v:.1f}"),
+        _tier_axis_text(acv_fig.layout.yaxis.range),
+    )
 
 
 @callback(
@@ -677,8 +664,8 @@ def _update_callout_and_dim(acv_pin, tdp_pin, filter_json):
         title=ret_name,
         subtitle=quarter,
         rows=[
-            {"label": "ACV%", "value": fmt_pct(acv_val)},
-            {"label": "ACV% change", "value": fmt_delta(acv_delta)},
+            {"label": "Tier-weighted distribution", "value": fmt_pct(acv_val)},
+            {"label": "Tier-weighted distribution change", "value": fmt_delta(acv_delta)},
             {"label": "TDP", "value": f"{tdp_val:.1f}"},
             {"label": "TDP change", "value": f"{tdp_delta:+.1f} pts"},
         ],

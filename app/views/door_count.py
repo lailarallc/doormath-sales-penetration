@@ -425,13 +425,10 @@ def _revenue_at_risk_block():
     return html.Div(
         [
             html.Div(id="dc-revenue-figure", className="ll-benchmark-value", style={"color": INK}),
-            html.P(
-                "a year in sales missing from authorized pairs that are not scanning", style=note
-            ),
             html.P(id="dc-revenue-method", style=note),
             html.P(
                 id="dc-revenue-flag",
-                style={**note, "color": RED_42, "fontWeight": "600"},
+                style={**note, "color": RED_42},
             ),
         ],
         style={
@@ -546,7 +543,7 @@ def layout():
                 "in the selected end quarter. Percentages are the share of each product "
                 "line's authorized pairs."
             ),
-            term_disclosure("door_count", inline=True),
+            term_disclosure("door_count", inline=True, label="What door count means"),
             dcc.Store(id="dc-pinned-retailer", data=None),
         ],
     )
@@ -673,14 +670,19 @@ def _update_revenue_at_risk(filter_json, active_tab):
     value = gap_value(_filter_auth_from_dict(filters))
     flag = spec_flag(value["per_pair_week"])
     if value["pairs"] == 0:
-        return "$0", "", "", "Every authorized item-store pair is scanning this quarter."
+        return "0 authorized pairs not scanning", "", "", "Every authorized item-store pair is scanning this quarter."
 
     hero_risk = [
         f"{value['pairs']:,} authorized pairs not scanning: ",
         f"{_fmt_usd_compact(value['annual'])} a year",
         " at comparable-store sales" + (" (reads high, see the note below)" if flag else ""),
     ]
-    return _fmt_usd_compact(value["annual"]), method_text(value), flag or "", hero_risk
+    pairs = f"{value['pairs']:,} authorized pair{'s' if value['pairs'] != 1 else ''} not scanning"
+    sentence = (
+        f"At comparable-store sales, that is {_fmt_usd_compact(value['annual'])} a year in "
+        f"missing sales. {method_text(value)}"
+    )
+    return pairs, sentence, flag or "", hero_risk
 
 
 @callback(

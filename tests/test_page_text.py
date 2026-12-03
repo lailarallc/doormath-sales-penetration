@@ -83,7 +83,7 @@ def test_slow_leak_section_says_none_found(monkeypatch):
     from app.views import trends
 
     monkeypatch.setattr(trends, "_compute_slow_leak_annotations", lambda *a: [])
-    *_, children = trends._update_trends_charts(json.dumps(DEFAULT_FILTER_STATE), "trends")
+    children = trends._update_trends_charts(json.dumps(DEFAULT_FILTER_STATE), "trends")[2]
     text = str(children)
     assert "Slow-Leak Watch" in text and "None found in this period." in text
 
@@ -122,3 +122,20 @@ def test_hero_dollars_are_plain_text():
     from app.views import door_count
 
     assert "html.B(" not in inspect.getsource(door_count)
+
+
+def test_tier_weighted_measure_is_never_called_acv_percent():
+    assert not [(w, t) for w, t in _app_strings() if "ACV%" in t]
+    assert "ACV%" not in (ROOT / "app/templates/scorecard.html").read_text(encoding="utf-8")
+
+
+def test_dollar_card_leads_with_the_count(monkeypatch):
+    import json
+
+    from app.views import door_count
+
+    value = {"pairs": 124, "valued": 124, "annual": 668_854, "per_pair_week": 103.73}
+    monkeypatch.setattr(door_count, "gap_value", lambda auth: value)
+    lead, sentence, flag, _ = door_count._update_revenue_at_risk(json.dumps({}), "door-count")
+    assert lead == "124 authorized pairs not scanning"
+    assert "$669K a year" in sentence and "probably too high" in flag

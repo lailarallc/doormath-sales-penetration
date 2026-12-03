@@ -2,17 +2,17 @@
 
 **Live:** https://doormath.lailarallc.com
 
-Of the stores that could carry an item, how many actually do — and is that number growing or quietly eroding? Distribution penetration is the denominator for everything downstream: velocity, household penetration, repeat rates. Most brands cannot state theirs accurately by retailer. Door Math tracks door counts, ACV%, TDP, and the gap between authorized and scanning stores.
+Of the stores that could carry an item, how many actually do — and is that number growing or quietly eroding? Distribution penetration is the denominator for everything downstream: velocity, household penetration, repeat rates. Most brands cannot state theirs accurately by retailer. Door Math tracks door counts, tier-weighted distribution, TDP, and the gap between authorized and scanning stores.
 
 ## What it does
 
 - **% of addressable doors carrying** — authorized doors / total addressable doors, by item
-- **Weighted distribution (ACV%)** — % of all-commodity volume flowing through carrying stores
-- **TDP (Total Distribution Points)** — sum of ACV% across items; captures breadth and depth
+- **Tier-weighted distribution**: share of authorized pairs scanning, weighted by store volume tier
+- **TDP (Total Distribution Points)** — each item's share of total store weight, summed across items; captures breadth and depth
 - **Authorized vs scanning gap** — the delta between "retailer says yes" and "the shelf says yes"
 - **Slow-leak detection**: any item that whose share of authorized stores scanning fell more than 10 points from its peak quarter
 
-Four views: Door Count (current state), Trends (ACV%/TDP trajectory), Exceptions (authorized-but-not-scanning), Scorecard (one-page PDF summary).
+Four views: Door Count (current state), Trends (tier-weighted distribution and TDP), Exceptions (authorized-but-not-scanning), Scorecard (one-page PDF summary).
 
 ## Why it matters
 
@@ -28,7 +28,7 @@ Read live from the main Cinderhaven database over a read-only connection (shared
 
 - **Gap:** an authorized item-store pair with no scan in the selected quarter. Void Finder's test is six silent weeks.
 - **Dollar value:** median weekly sales of the same item in comparable stores (same volume tier and region), the Void Finder rule.
-- **ACV%:** weighted by store volume tier, not true all-commodity volume.
+- **Tier-weighted distribution:** weighted by store volume tier, not true all-commodity volume (ACV).
 - **Retailers:** shown by label (`reference/retailer_display_labels.json`).
 
 `packages/cinderhaven-store-universe/` is test data only.
