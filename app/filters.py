@@ -2,12 +2,13 @@
 
 import json
 
-from cinderhaven_store_universe.constants import PRODUCT_LINES, RETAILERS, SKU_NAMES
 from dash import Input, Output, State, callback, dcc, html, no_update
 
-# ── Option lists derived from store universe constants ──
+from app.data import PRODUCT_LINES, QUARTERS, RETAILER_NAMES, SKU_NAMES
 
-RETAILER_OPTIONS = [{"label": info["name"], "value": ret_id} for ret_id, info in RETAILERS.items()]
+# ── Option lists derived from the loaded data ──
+
+RETAILER_OPTIONS = [{"label": name, "value": ret_id} for ret_id, name in RETAILER_NAMES.items()]
 ALL_RETAILER_IDS = [opt["value"] for opt in RETAILER_OPTIONS]
 
 PRODUCT_LINE_OPTIONS = [
@@ -21,13 +22,11 @@ SKU_OPTIONS = [
     for sku in info["skus"]
 ]
 
-# ── Quarter options: Q1 2024 through Q4 2025 (8 quarters) ──
-QUARTER_OPTIONS = [
-    {"label": f"Q{q} {y}", "value": f"Q{q} {y}"} for y in [2024, 2025] for q in [1, 2, 3, 4]
-]
+QUARTER_OPTIONS = [{"label": q, "value": q} for q in QUARTERS]
 
-DEFAULT_START_QUARTER = "Q1 2025"
-DEFAULT_END_QUARTER = "Q4 2025"
+# The latest four quarters.
+DEFAULT_START_QUARTER = QUARTERS[-4]
+DEFAULT_END_QUARTER = QUARTERS[-1]
 
 # ── Default filter state ──
 DEFAULT_FILTER_STATE = {

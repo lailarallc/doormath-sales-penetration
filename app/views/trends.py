@@ -3,14 +3,13 @@
 import json
 import statistics
 
+import pandas as pd
 import plotly.graph_objects as go
-from cinderhaven_store_universe.constants import SKU_NAMES
 from dash import ALL, Input, Output, State, callback, ctx, dcc, html, no_update
 
 from app.calculations import (
     batch_acv_by_retailer,
     batch_tdp_by_retailer,
-    calc_penetration_rate,
     calc_period_delta,
     quarters_in_range,
 )
@@ -33,7 +32,7 @@ from app.constants import (
     fmt_delta,
     fmt_pct,
 )
-from app.data import AUTH, RETAILER_NAMES, SLOW_LEAK
+from app.data import PAIRS, RETAILER_NAMES, SKU_NAMES
 
 _RETAILER_NAMES = RETAILER_NAMES
 _RETAILER_IDS_SORTED = sorted(RETAILER_NAMES.keys())
@@ -81,70 +80,52 @@ def _compute_tdp_by_retailer(filters, quarters):
     )
 
 
-def _compute_slow_leak_annotations(filters, quarters):
-    """Check slow-leak SKUs and return stat card data for significant drops.
+SLOW_LEAK_DROP = 0.10
 
-    A significant drop is >10 percentage points from peak penetration.
+
+def _compute_slow_leak_annotations(filters, quarters):
+    """Find items whose share of authorized pairs scanning fell over 10 points from its peak.
+
+    Checks every item in the data; nothing is planted or listed by hand.
     Returns list of dicts with 'value', 'label', and 'sku_id' keys.
     """
-    product_lines = filters.get("product_lines", [])
-    sku = filters.get("sku")
-    retailers = filters.get("retailers", [])
+    df = PAIRS[PAIRS["quarter"].isin(quarters)]
+    if filters.get("retailers"):
+        df = df[df["retailer_id"].isin(filters["retailers"])]
+    if filters.get("product_lines"):
+        df = df[df["product_line"].isin(filters["product_lines"])]
+    if filters.get("sku"):
+        df = df[df["sku_id"] == filters["sku"]]
+    if df.empty:
+        return []
+
+    rates = df.pivot_table(
+        index="sku_id", columns="quarter", values="scanned", aggfunc="mean", observed=True
+    ).reindex(columns=quarters)
+    doors = df[df["quarter"] == quarters[-1]].groupby("sku_id")["store_id"].nunique()
 
     cards = []
-
-    for sku_id, config in SLOW_LEAK.items():
-        sku_prefix = sku_id.split("-")[1]
-
-        if product_lines and sku_prefix not in product_lines:
+    for sku_id, row in rates.iterrows():
+        current = row[quarters[-1]]
+        if pd.isna(current):
             continue
-        if sku and sku != sku_id:
+        drop = row.max() - current
+        if drop <= SLOW_LEAK_DROP:
             continue
-
-        penetration_by_q = {}
-        for q in quarters:
-            penetration_by_q[q] = calc_penetration_rate(
-                q,
-                retailers=retailers if retailers else None,
-                product_lines=[sku_prefix],
-                sku=sku_id,
-            )
-
-        if not penetration_by_q:
-            continue
-
-        peak_pct = max(penetration_by_q.values())
-        current_pct = penetration_by_q[quarters[-1]] if quarters else 0.0
-        drop_pp = peak_pct - current_pct
-
-        if drop_pp > 0.10:
-            peak_q = [q for q, v in penetration_by_q.items() if v == peak_pct][0]
-            try:
-                peak_idx = quarters.index(peak_q)
-                n_quarters = len(quarters) - 1 - peak_idx
-            except ValueError:
-                n_quarters = 0
-
-            auth_for_sku = AUTH[(AUTH["authorized"]) & (AUTH["sku_id"] == sku_id)]
-            if retailers:
-                auth_for_sku = auth_for_sku[auth_for_sku["retailer_id"].isin(retailers)]
-            addressable = auth_for_sku["store_id"].nunique()
-            doors_lost = int(addressable * drop_pp)
-
-            sku_label = SKU_NAMES.get(sku_id, sku_id)
-            cards.append(
-                {
-                    "value": f"{doors_lost}",
-                    "sku_id": sku_id,
-                    "label": (
-                        f"doors lost — {sku_label} over "
-                        f"{n_quarters} quarter{'s' if n_quarters != 1 else ''}. "
-                        f"Down from {fmt_pct(peak_pct)} to {fmt_pct(current_pct)}."
-                    ),
-                }
-            )
-
-    return cards
+        n_quarters = len(quarters) - 1 - quarters.index(row.idxmax())
+        cards.append(
+            {
+                "value": f"{int(doors.get(sku_id, 0) * drop)}",
+                "sku_id": sku_id,
+                "drop": drop,
+                "label": (
+                    f"doors lost: {SKU_NAMES.get(sku_id, sku_id)} over "
+                    f"{n_quarters} quarter{'s' if n_quarters != 1 else ''}. "
+                    f"Down from {fmt_pct(row.max())} to {fmt_pct(current)}."
+                ),
+            }
+        )
+    return sorted(cards, key=lambda c: -c["drop"])
 
 
 # -- Chart builders --
@@ -436,8 +417,9 @@ def layout():
                 **{"aria-label": "ACV percent trend by retailer over time"},
             ),
             chart_footnote(
-                "Source: Cinderhaven synthetic POS scan data. ACV% is all-commodity-volume-"
-                "weighted distribution across authorized item-store pairs, by quarter. "
+                "Source: Cinderhaven synthetic POS scan data. ACV% here is weighted by store volume "
+                "tier (high = 3, medium = 2, low = 1) across authorized item-store pairs, by "
+                "quarter. It is not true all-commodity volume. "
                 "Dashed line is the cross-retailer median. Y-axis starts at 0."
             ),
             term_disclosure("acv", inline=True),
@@ -525,6 +507,13 @@ def _update_trends_charts(filter_json, active_tab):
             card.style["cursor"] = "pointer"
             clickable_cards.append(card)
         leak_children.append(stat_card_row(clickable_cards))
+    else:
+        leak_children.append(
+            chart_footnote(
+                "Slow-Leak Watch: no item lost more than 10 points of penetration "
+                "in the selected quarters."
+            )
+        )
 
     return acv_fig, tdp_fig, leak_children
 

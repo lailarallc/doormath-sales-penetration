@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Distribution Scorecard &mdash; {{ quarter_label }}</title>
+<title>Distribution Scorecard: {{ quarter_label }}</title>
 <style>
   /* ── Self-hosted brand fonts ──────────────────────────────────────────────
      Paths are relative to assets/, which app.pdf passes to WeasyPrint as
@@ -86,10 +86,7 @@
     size: letter portrait;
     margin: 0.5in;
     @bottom-left {
-      /* Literal em dash, not \2014 — a CSS hex escape is terminated by the
-         following space, which consumed it and rendered "Provisions —Distribution".
-         \2014\A0 would not help either: \A0D parses as a longer hex sequence. */
-      content: "Cinderhaven Provisions — Distribution Scorecard";
+      content: "Cinderhaven Provisions: Distribution Scorecard";
       font-family: 'Source Sans 3', 'Source Sans Pro', 'Liberation Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
       font-size: 9pt;
       color: {{ colors.text_secondary }};
@@ -247,6 +244,7 @@
 <div class="header">
   <h1>Cinderhaven Provisions</h1>
   <div class="subtitle">Distribution Scorecard</div>
+  <div class="meta">Synthetic data: a made-up brand, not a client.</div>
   <div class="meta">{{ quarter_label }} &bull; Generated {{ generation_date }}</div>
 </div>
 
@@ -321,15 +319,13 @@
   </tbody>
 </table>
 
-<!-- Revenue at risk — secondary to the distribution metrics above, never the
-     hero. The assumption is printed inline so the figure cannot be quoted
-     without the rate that produced it. -->
-{% if revenue_at_risk and gap_pairs %}
+<!-- Gap value: secondary to the distribution metrics, printed with its method. -->
+{% if gap_pairs %}
 <div class="revenue-note">
-  <strong>&asymp;{{ revenue_at_risk }}/yr</strong> revenue at risk on
-  {{ "{:,}".format(gap_pairs) }} authorized pairs not scanning &mdash;
-  assumes ${{ "%g"|format(revenue_rate|float) }}/item/store/week.
-  Not measured; Cinderhaven carries no price or velocity data.
+  <strong>{{ revenue_at_risk }} a year</strong> in missing sales on
+  {{ "{:,}".format(gap_pairs) }} authorized pairs not scanning.
+  {{ revenue_method }}
+  {% if revenue_flag %}<strong>{{ revenue_flag }}</strong>{% endif %}
 </div>
 {% endif %}
 
@@ -362,7 +358,7 @@
 <p style="font-size: 9pt; color: {{ colors.text_secondary }};">No exceptions for the current filters.</p>
 {% endif %}
 
-<p style="font-size: 8pt; color: {{ colors.text_secondary }}; margin-top: 6pt;">Data: Cinderhaven Provisions, a synthetic demonstration dataset &mdash; not a real company or client. Methodology and format are real.</p>
+<p style="font-size: 8pt; color: {{ colors.text_secondary }}; margin-top: 6pt;">Data: Cinderhaven Provisions, a synthetic demonstration dataset, not a real company or client. Methodology and format are real.</p>
 
 </body>
 </html>

@@ -15,7 +15,6 @@ from app.filters import (
     register_filter_callbacks,
 )
 from app.views import door_count, exceptions, scorecard, trends
-from app.views.door_count import DEFAULT_RATE_PER_ITEM_STORE_WEEK
 
 TAB_LABELS = ["Door Count", "Trends", "Exceptions", "Scorecard"]
 TAB_IDS = ["door-count", "trends", "exceptions", "scorecard"]
@@ -27,7 +26,18 @@ def _build_intro():
         [
             html.H1("Distribution Penetration Tracker", className="ll-section-title"),
             html.P(
-                "Which stores should carry your product but don't — and where is that gap widening?"
+                "Synthetic data: Cinderhaven Provisions is a made-up brand, not a client.",
+                id="synthetic-notice",
+                className="synthetic-notice",
+            ),
+            html.P(
+                "Which stores should carry your product but don't, and where is that gap widening?"
+            ),
+            html.P(
+                "Door Math counts an authorized item-store pair as a gap when it had no scan "
+                "in the whole quarter; Void Finder reads the same data but flags a pair after "
+                "six silent weeks and skips slow movers, so the two counts differ.",
+                id="void-finder-note",
             ),
             glossary_block(),
         ],
@@ -69,14 +79,6 @@ def register_layout():
         [
             dcc.Store(
                 id="filter-state", storage_type="session", data=json.dumps(DEFAULT_FILTER_STATE)
-            ),
-            # The revenue-at-risk assumption. Lives here rather than on the Door
-            # Count tab because tab content is swapped, so the input is not
-            # mounted when the Scorecard builds its PDF.
-            dcc.Store(
-                id="revenue-rate",
-                storage_type="session",
-                data=DEFAULT_RATE_PER_ITEM_STORE_WEEK,
             ),
             html.Div(
                 [

@@ -35,27 +35,27 @@ TERM_DEFINITIONS = {
     "scanning": (
         "Scanning (scanning pairs)",
         "An item-store pair that is actually ringing up at the register (recorded "
-        "POS scans). “Currently scanning” means it sold in the most recent quarter. "
+        "POS scans). “Currently scanning” means it sold in the selected quarter. "
         "This is the shelf saying yes, as opposed to the contract saying yes.",
     ),
     "gap": (
         "Authorization-to-scan gap (“the gap”)",
         "Item-store pairs that are authorized but not currently scanning. The "
-        "retailer said yes, but nothing is selling — the product isn’t on the "
+        "retailer said yes, but nothing is selling: the product isn’t on the "
         "shelf, or isn’t moving. Each gap pair is a missed opportunity: shelf "
         "space was promised but isn’t generating scans.",
     ),
     "door_count": (
         "% of addressable doors carrying (door count)",
         "Of all the store doors that could carry the item, how many actually "
-        "carry it — as a count and a percentage.",
+        "carry it, as a count and a percentage.",
     ),
     "acv": (
         "ACV% (tier-weighted distribution)",
         "Of the authorized item-store pairs, the share that is actually "
-        "scanning — weighted by store volume tier (A = 3, B = 2, C = 1) as a "
-        "proxy for dollar volume. Being in 30% of the largest stores is worth "
-        "far more reach than 30% of small ones. Every authorized pair "
+        "scanning, weighted by store volume tier (high = 3, medium = 2, low = 1) as a "
+        "proxy for dollar volume. It is not true all-commodity volume. Being in 30% "
+        "of the largest stores is worth far more reach than 30% of small ones. Every authorized pair "
         "contributes its store's weight to the denominator, so a store with 50 "
         "authorized items but only 30 scanning contributes 60% of its potential "
         "weight. Read it as an execution rate against shelf space you already "
@@ -68,7 +68,7 @@ TERM_DEFINITIONS = {
         "many of your items per door) in a single number. Note the base differs "
         "from ACV%: TDP divides by every addressable store counted once, while "
         "ACV% divides by every authorized item-store pair. The two therefore do "
-        "not add up to one another — TDP measures reach across the market, "
+        "not add up to one another: TDP measures reach across the market, "
         "ACV% measures execution against authorizations.",
     ),
     "unweighted": (
@@ -79,14 +79,15 @@ TERM_DEFINITIONS = {
     "slow_leak": (
         "Slow leak (slow-leak detection)",
         "An item quietly losing doors quarter after quarter, each drop small "
-        "enough that no single period looks alarming — so the erosion goes "
+        "enough that no single period looks alarming, so the erosion goes "
         "unnoticed until the cumulative loss is large. The tool surfaces these "
         "before they become obvious.",
     ),
     "exceptions": (
         "Exceptions (authorized-but-not-scanning)",
         "The concrete list behind the gap: each authorized item-store pair that "
-        "isn’t scanning, so a team can chase specific voids. Ranked by weeks silent.",
+        "had no scan in the selected quarter (the same test as the Door Count tab), "
+        "so a team can chase specific voids. Ranked by weeks silent.",
     ),
     "weeks_silent": (
         "Weeks silent",
@@ -345,7 +346,7 @@ def unfiltered_data_callout(filters):
     if not product_lines:
         parts.append("product lines")
     return annotation_callout(
-        f"No {' or '.join(parts)} selected — showing all data. "
+        f"No {' or '.join(parts)} selected, showing all data. "
         f"Use the filter bar to narrow results."
     )
 

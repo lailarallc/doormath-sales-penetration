@@ -7,7 +7,6 @@ generation via ``app.pdf``.
 
 import json
 
-from cinderhaven_store_universe.constants import PRODUCT_LINES, RETAILERS
 from dash import Input, Output, State, callback, clientside_callback, dcc, html, no_update
 
 from app.calculations import (
@@ -18,6 +17,7 @@ from app.calculations import (
     calc_period_delta,
     carrying_in_quarter,
     filter_auth,
+    gap_value,
     prior_quarter,
 )
 from app.components import (
@@ -42,8 +42,8 @@ from app.constants import (
     fmt_number,
     fmt_pct,
 )
-from app.data import DEMO_AS_OF_DATE, PL_NAMES, RETAILER_NAMES
-from app.views.door_count import _fmt_usd_compact, _revenue_at_risk
+from app.data import DATA_AS_OF, PL_NAMES, PRODUCT_LINES, RETAILER_NAMES
+from app.views.door_count import _fmt_usd_compact, method_text, spec_flag
 from app.views.exceptions import compute_exceptions
 
 _RET_NAMES = RETAILER_NAMES
@@ -89,13 +89,13 @@ def _compute_scorecard_data(filters):
         hero_delta = 0.0
 
     # ── Retailer summary rows (batched) ──
-    active_retailers = retailers if retailers else list(RETAILERS.keys())
+    active_retailers = retailers if retailers else list(RETAILER_NAMES)
     quarters_batch = [end_q] + ([prior_q] if prior_q else [])
 
     acv_by_ret = batch_acv_by_retailer(quarters_batch, active_retailers, product_lines or None, sku)
     tdp_by_ret = batch_tdp_by_retailer(quarters_batch, active_retailers, product_lines or None, sku)
 
-    auth_all = filter_auth(retailers=active_retailers, product_lines=product_lines or None, sku=sku)
+    auth_all = filter_auth(active_retailers, product_lines or None, sku, end_q)
     auth_pairs = auth_all[["sku_id", "store_id", "retailer_id"]].drop_duplicates()
     addr_by_ret = auth_pairs.groupby("retailer_id").size()
 
@@ -107,7 +107,9 @@ def _compute_scorecard_data(filters):
 
     carry_prior_by_ret = None
     if prior_q:
-        sq_prior = carrying_in_quarter(prior_q, store_ids, sku_ids)
+        prior_auth = filter_auth(active_retailers, product_lines or None, sku, prior_q)
+        prior_addr_by_ret = prior_auth.groupby("retailer_id").size()
+        sq_prior = prior_auth[prior_auth["scanned"]]
         carry_prior = sq_prior[["sku_id", "store_id", "retailer_id"]].drop_duplicates()
         carry_prior_by_ret = carry_prior.groupby("retailer_id").size()
 
@@ -119,7 +121,8 @@ def _compute_scorecard_data(filters):
 
         if prior_q and carry_prior_by_ret is not None:
             prior_carry = int(carry_prior_by_ret.get(ret_id, 0))
-            prior_pen = prior_carry / addr if addr > 0 else 0.0
+            prior_addr = int(prior_addr_by_ret.get(ret_id, 0))
+            prior_pen = prior_carry / prior_addr if prior_addr > 0 else 0.0
             delta = calc_period_delta(pen, prior_pen)
         else:
             delta = 0.0
@@ -148,7 +151,7 @@ def _compute_scorecard_data(filters):
 
     acv_by_pl = batch_acv_by_product_line(quarters_batch, active_pls, retailers or None, sku)
 
-    pl_auth = filter_auth(retailers=retailers or None, product_lines=active_pls, sku=sku)
+    pl_auth = filter_auth(retailers or None, active_pls, sku, end_q)
     pl_pairs = pl_auth[["sku_id", "store_id", "product_line"]].drop_duplicates()
     pl_addr = pl_pairs.groupby("product_line").size()
 
@@ -160,7 +163,9 @@ def _compute_scorecard_data(filters):
 
     pl_carry_prior_by = None
     if prior_q:
-        pl_sq_prior = carrying_in_quarter(prior_q, pl_store_ids, pl_sku_ids)
+        pl_prior_auth = filter_auth(retailers or None, active_pls, sku, prior_q)
+        pl_prior_addr = pl_prior_auth.groupby("product_line").size()
+        pl_sq_prior = pl_prior_auth[pl_prior_auth["scanned"]]
         pl_carry_p = pl_sq_prior[["sku_id", "store_id", "product_line"]].drop_duplicates()
         pl_carry_prior_by = pl_carry_p.groupby("product_line").size()
 
@@ -172,7 +177,8 @@ def _compute_scorecard_data(filters):
 
         if prior_q and pl_carry_prior_by is not None:
             prior_carry = int(pl_carry_prior_by.get(pl_prefix, 0))
-            prior_pen = prior_carry / addr if addr > 0 else 0.0
+            prior_addr = int(pl_prior_addr.get(pl_prefix, 0))
+            prior_pen = prior_carry / prior_addr if prior_addr > 0 else 0.0
             delta = calc_period_delta(pen, prior_pen)
         else:
             delta = 0.0
@@ -208,7 +214,7 @@ def _compute_scorecard_data(filters):
             ex_df.groupby("sku_id")
             .agg(
                 item_name=("item_name", "first"),
-                stores=("store_id", "nunique"),
+                stores=("store_id", "size"),
                 retailers=(
                     "retailer_name",
                     lambda x: (
@@ -242,7 +248,9 @@ def _compute_scorecard_data(filters):
                 }
             )
 
-    generation_date = DEMO_AS_OF_DATE.strftime("%Y-%m-%d")
+    generation_date = DATA_AS_OF.strftime("%Y-%m-%d")
+
+    value = gap_value(auth_all)
 
     # Gap in authorized item-store pairs, from the same rows the tables report,
     # so the printed revenue figure cannot drift from the printed distribution.
@@ -257,6 +265,9 @@ def _compute_scorecard_data(filters):
         "quarter_label": end_q,
         "generation_date": generation_date,
         "gap_pairs": gap_pairs,
+        "revenue_at_risk": _fmt_usd_compact(value["annual"]),
+        "revenue_method": method_text(value),
+        "revenue_flag": spec_flag(value["per_pair_week"]),
     }
 
 
@@ -651,7 +662,7 @@ def _update_scorecard(filter_json, active_tab):
             headline_cards.append(
                 stat_card(
                     f"{gap_pct * 100:.0f}%",
-                    f"widest gap — {widest['name']}. {fmt_number(gap)} pairs not scanning.",
+                    f"widest gap: {widest['name']}. {fmt_number(gap)} pairs not scanning.",
                 )
             )
     if data["product_line_rows"]:
@@ -660,7 +671,7 @@ def _update_scorecard(filter_json, active_tab):
             headline_cards.append(
                 stat_card(
                     fmt_pct(weakest["penetration"]),
-                    f"lowest penetration — {weakest['name']}",
+                    f"lowest penetration: {weakest['name']}",
                 )
             )
     headline = stat_card_row(headline_cards) if headline_cards else []
@@ -679,7 +690,7 @@ def _update_scorecard(filter_json, active_tab):
             bottom_cards.append(
                 stat_card(
                     str(len(declining)),
-                    f"retailers declining QoQ — {names}",
+                    f"retailers declining QoQ: {names}",
                 )
             )
 
@@ -690,7 +701,7 @@ def _update_scorecard(filter_json, active_tab):
         bottom_cards.append(
             stat_card(
                 f"{worst['stores']:,}",
-                f"stores authorized but silent — {worst['item_name']}",
+                f"stores authorized but silent: {worst['item_name']}",
             )
         )
 
@@ -714,18 +725,15 @@ def _update_scorecard(filter_json, active_tab):
     Output("sc-pdf-error", "children"),
     Input("sc-download-btn", "n_clicks"),
     State("filter-state", "data"),
-    State("revenue-rate", "data"),
     prevent_initial_call=True,
 )
-def _download_pdf(n_clicks, filter_json, revenue_rate):
+def _download_pdf(n_clicks, filter_json):
     """Generate and trigger PDF download."""
     if not n_clicks:
         return no_update, no_update
 
     filters = json.loads(filter_json) if filter_json else {}
     data = _compute_scorecard_data(filters)
-    data["revenue_rate"] = revenue_rate
-    data["revenue_at_risk"] = _fmt_usd_compact(_revenue_at_risk(data["gap_pairs"], revenue_rate))
 
     try:
         from app.pdf import generate_scorecard_pdf

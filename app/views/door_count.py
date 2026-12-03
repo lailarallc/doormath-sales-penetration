@@ -5,10 +5,9 @@ import json
 
 import pandas as pd
 import plotly.graph_objects as go
-from cinderhaven_store_universe.constants import SKU_NAMES
 from dash import Input, Output, State, callback, dcc, html, no_update
 
-from app.calculations import filter_auth, prior_quarter, quarters_in_range
+from app.calculations import filter_auth, gap_value, prior_quarter, quarters_in_range
 from app.charts import CHART_CONFIG, economist_layout
 from app.components import (
     chart_footnote,
@@ -31,17 +30,18 @@ from app.constants import (
     fmt_number,
     fmt_pct,
 )
-from app.data import PL_NAMES, SCAN_QUARTERLY, STORE_INFO
+from app.data import PL_NAMES, SCAN_QUARTERLY, SKU_NAMES, STORE_INFO
 
 # ── Data computation helpers ──
 
 
-def _filter_auth_from_dict(filters):
-    """Unpack a filter-state dict and delegate to calculations.filter_auth."""
+def _filter_auth_from_dict(filters, quarter=None):
+    """Pairs authorized in the given quarter (default: the filters' end quarter)."""
     return filter_auth(
         retailers=filters.get("retailers"),
         product_lines=filters.get("product_lines"),
         sku=filters.get("sku"),
+        quarter=quarter or filters.get("end_quarter"),
     )
 
 
@@ -76,8 +76,7 @@ def _compute_penetration(auth, quarters):
 
 def _compute_retailer_bars(auth, quarters):
     """Compute per-retailer authorized vs scanning pair counts."""
-    ret_names = STORE_INFO[["store_id", "retailer_name"]].drop_duplicates()
-    auth_ret = auth.merge(ret_names, on="store_id", how="left")
+    auth_ret = auth
 
     auth_pairs = (
         auth_ret.groupby(["retailer_id", "retailer_name"])
@@ -108,13 +107,8 @@ def _compute_product_line_bars(auth, quarters):
     if sq.empty:
         return {}
 
-    sq_named = sq.merge(
-        STORE_INFO[["store_id", "retailer_name"]].drop_duplicates(),
-        on="store_id",
-        how="left",
-    )
     scanning = (
-        sq_named.groupby(["product_line", "retailer_name"])
+        sq.groupby(["product_line", "retailer_name"])
         .apply(lambda g: len(g[["sku_id", "store_id"]].drop_duplicates()), include_groups=False)
         .reset_index(name="scanning_pairs")
     )
@@ -128,28 +122,21 @@ def _compute_product_line_bars(auth, quarters):
     return result
 
 
-# Revenue-at-risk assumption.  The store universe carries no price or velocity
-# field and deliberately gains none — this is a user-supplied rate, surfaced and
-# editable on screen, never inferred from the data.
-DEFAULT_RATE_PER_ITEM_STORE_WEEK = 15.0
-WEEKS_PER_YEAR = 52
+# The realism spec's target for sales per item per store per week (registry A7.03).
+# The current dataset sells faster than this, so the page says so when it does.
+SPEC_WEEKLY_LOW = 23
+SPEC_WEEKLY_HIGH = 30
 
 
-def _revenue_at_risk(gap_pairs, rate_per_item_store_week):
-    """Annualized revenue attached to authorized pairs that are not scanning.
-
-    One gap pair is one item that a store is cleared to sell and is not selling,
-    so the rate is dollars per item, per store, per week.
-    """
-    if not gap_pairs or rate_per_item_store_week is None:
-        return 0.0
-    try:
-        rate = float(rate_per_item_store_week)
-    except (TypeError, ValueError):
-        return 0.0
-    if rate < 0:
-        return 0.0
-    return gap_pairs * rate * WEEKS_PER_YEAR
+def spec_flag(per_pair_week):
+    """Warning text when the measured rate is above the spec's target, else None."""
+    if per_pair_week <= SPEC_WEEKLY_HIGH:
+        return None
+    return (
+        f"Read this dollar figure as high. It works out to ${per_pair_week:,.0f} per item per "
+        f"store per week, and the target for this brand is ${SPEC_WEEKLY_LOW} to "
+        f"${SPEC_WEEKLY_HIGH}. The dataset is due to be rebuilt to that target."
+    )
 
 
 def _fmt_usd_compact(value):
@@ -163,8 +150,7 @@ def _fmt_usd_compact(value):
 
 def _compute_retailer_gaps(auth, quarters):
     """Compute per-retailer gap data — one entry per retailer, sorted by gap descending."""
-    ret_names = STORE_INFO[["store_id", "retailer_name"]].drop_duplicates()
-    auth_ret = auth.merge(ret_names, on="store_id", how="left")
+    auth_ret = auth
 
     auth_pairs = (
         auth_ret.groupby(["retailer_id", "retailer_name"])
@@ -224,7 +210,7 @@ def _compute_retailer_gaps(auth, quarters):
             {
                 "value": fmt_number(int(row["gap"])),
                 "gap_raw": int(row["gap"]),
-                "label": f"pairs not scanning — {row['retailer_name']}",
+                "label": f"pairs not scanning: {row['retailer_name']}",
                 "context": (
                     f"{typical_missing} of {typical_auth} items missing "
                     f"at a typical store, across {n_stores} doors"
@@ -280,7 +266,7 @@ def _gap_card(data):
         # "by rate" and the percentage it reads as a contradiction.
         children.append(
             html.Span(
-                f"widest gap by rate — {data['gap_pct']:.0%}",
+                f"widest gap by rate: {data['gap_pct']:.0%}",
                 style={
                     "fontFamily": FONT_SANS,
                     "fontSize": "11px",
@@ -562,70 +548,25 @@ def _build_product_line_chart(pl_data):
 
 
 def _revenue_at_risk_block():
-    """Revenue-at-risk callout with its assumption exposed as an editable input.
-
-    Lives in the static layout rather than a callback output on purpose: a
-    dcc.Input rebuilt on every filter change loses focus mid-keystroke.  Only the
-    figure and the sentence beneath it are swapped by the callback.
-    """
+    """Gap value card. The callback fills every part."""
+    note = {
+        "fontFamily": FONT_SANS,
+        "fontSize": "14px",
+        "color": TEXT_SECONDARY,
+        "lineHeight": "1.5",
+        "maxWidth": "660px",
+        "margin": "6px 0 0 0",
+    }
     return html.Div(
         [
-            html.Div(
-                id="dc-revenue-figure",
-                className="ll-benchmark-value",
-                style={"color": INK},
-            ),
+            html.Div(id="dc-revenue-figure", className="ll-benchmark-value", style={"color": INK}),
             html.P(
-                "annualized revenue at risk on shelf space already won",
-                style={
-                    "fontFamily": FONT_SANS,
-                    "fontSize": "14px",
-                    "color": TEXT_SECONDARY,
-                    "margin": "6px 0 16px 0",
-                },
+                "a year in sales missing from authorized pairs that are not scanning", style=note
             ),
-            html.Div(
-                [
-                    html.Label(
-                        "Assumption — $ per item, per store, per week:",
-                        htmlFor="dc-rev-rate",
-                        style={
-                            "fontFamily": FONT_SANS,
-                            "fontSize": "13px",
-                            "color": TEXT_SECONDARY,
-                            "marginRight": "8px",
-                        },
-                    ),
-                    dcc.Input(
-                        id="dc-rev-rate",
-                        type="number",
-                        value=DEFAULT_RATE_PER_ITEM_STORE_WEEK,
-                        min=0,
-                        step=1,
-                        debounce=True,
-                        # Tab content is swapped, so without persistence the
-                        # assumption would silently reset to the default every
-                        # time the reader navigates away and back.
-                        persistence=True,
-                        persistence_type="session",
-                        className="assumption-input",
-                    ),
-                ],
-                style={"display": "flex", "alignItems": "center", "flexWrap": "wrap"},
-            ),
+            html.P(id="dc-revenue-method", style=note),
             html.P(
-                "This figure is not measured. Cinderhaven carries no price or "
-                "velocity data, so the rate above is an assumption you set — "
-                "change it to your own and the number moves with it.",
-                style={
-                    "fontFamily": FONT_SANS,
-                    "fontSize": "12px",
-                    "fontStyle": "italic",
-                    "color": TEXT_SECONDARY,
-                    "lineHeight": "1.5",
-                    "maxWidth": "660px",
-                    "margin": "12px 0 0 0",
-                },
+                id="dc-revenue-flag",
+                style={**note, "color": RED_42, "fontWeight": "600"},
             ),
         ],
         style={
@@ -696,7 +637,7 @@ def layout():
                 **{"aria-label": "Authorized versus carrying doors by retailer"},
             ),
             chart_footnote(
-                "Source: Cinderhaven synthetic store universe. Scanning = authorized "
+                "Source: Cinderhaven synthetic scan data. Scanning = authorized "
                 "item-store pairs with a recorded scan in the selected end quarter. "
                 "Gap = authorized pairs with no scan that quarter."
             ),
@@ -713,7 +654,7 @@ def layout():
                 **{"aria-label": "Carrying doors by product line and retailer"},
             ),
             chart_footnote(
-                "Source: Cinderhaven synthetic store universe. Counts reflect authorized "
+                "Source: Cinderhaven synthetic scan data. Counts reflect authorized "
                 "item-store pairs with at least one recorded scan across the selected "
                 "quarter range, grouped by product line and retailer."
             ),
@@ -764,7 +705,9 @@ def _update_door_count_view(filter_json, active_tab):
 
     # Trend vs prior quarter
     if prior_q:
-        prior_pct, _, _ = _compute_penetration(auth, [prior_q])
+        prior_pct, _, _ = _compute_penetration(
+            _filter_auth_from_dict(filters, prior_q), [prior_q]
+        )
         delta = current_pct - prior_pct
         if delta > 0:
             trend_text = f"↑ {abs(delta) * 100:.1f} pp from prior quarter"
@@ -814,52 +757,44 @@ def _update_door_count_view(filter_json, active_tab):
     return hero_text, subtitle, trend_text, trend_style, retailer_fig, pl_fig, gap_children
 
 
-@callback(
-    Output("revenue-rate", "data"),
-    Input("dc-rev-rate", "value"),
-    prevent_initial_call=True,
-)
-def _publish_revenue_rate(rate):
-    """Mirror the assumption into the shared store for the Scorecard's PDF."""
-    return rate
+def method_text(value):
+    """One plain sentence on how the dollar figure is built."""
+    text = (
+        "Each gap is valued at the median weekly sales of the same item in comparable scanning "
+        f"stores (same volume tier and region), then multiplied by 52. That averages "
+        f"${value['per_pair_week']:,.2f} per item per store per week."
+    )
+    unvalued = value["pairs"] - value["valued"]
+    if unvalued:
+        text += f" {unvalued:,} pairs have no usable comparison and count as $0."
+    return text
 
 
 @callback(
     Output("dc-revenue-figure", "children"),
+    Output("dc-revenue-method", "children"),
+    Output("dc-revenue-flag", "children"),
     Output("dc-hero-risk", "children"),
     Input("filter-state", "data"),
-    Input("dc-rev-rate", "value"),
     Input("main-tabs", "value"),
 )
-def _update_revenue_at_risk(filter_json, rate, active_tab):
-    """Recompute revenue at risk when the filters or the assumed rate change."""
+def _update_revenue_at_risk(filter_json, active_tab):
+    """Recompute the gap's dollar value when the filters change."""
     if active_tab != "door-count":
-        return no_update, no_update
+        return no_update, no_update, no_update, no_update
 
     filters = json.loads(filter_json) if filter_json else {}
-    end_q = filters.get("end_quarter", "Q4 2025")
-    auth = _filter_auth_from_dict(filters)
+    value = gap_value(_filter_auth_from_dict(filters))
+    flag = spec_flag(value["per_pair_week"])
+    if value["pairs"] == 0:
+        return "$0", "", "", "Every authorized item-store pair is scanning this quarter."
 
-    gap_cards = _compute_retailer_gaps(auth, [end_q])
-    gap_pairs = sum(c["gap_raw"] for c in gap_cards)
-
-    risk = _revenue_at_risk(gap_pairs, rate)
-    if gap_pairs == 0:
-        hero_risk = "Every authorized item-store pair is scanning this quarter."
-    elif risk > 0:
-        # The finding, dollarized, in the hero — assumption named inline.
-        hero_risk = [
-            f"{gap_pairs:,} authorized pairs not scanning — ",
-            html.B(
-                f"{_fmt_usd_compact(risk)}/yr at risk",
-                style={"color": RED_42},
-            ),
-            f" at the assumed ${float(rate):g}/item-store-week",
-        ]
-    else:
-        hero_risk = f"{gap_pairs:,} authorized pairs not scanning."
-
-    return _fmt_usd_compact(risk), hero_risk
+    hero_risk = [
+        f"{value['pairs']:,} authorized pairs not scanning: ",
+        html.B(f"{_fmt_usd_compact(value['annual'])} a year", style={"color": RED_42}),
+        " at comparable-store sales" + (" (reads high, see the note below)" if flag else ""),
+    ]
+    return _fmt_usd_compact(value["annual"]), method_text(value), flag or "", hero_risk
 
 
 @callback(

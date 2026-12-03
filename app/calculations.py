@@ -1,73 +1,46 @@
 """Centralized metric calculations for Door Math.
 
-Uses pre-aggregated quarterly scan data from app.data for performance.
-All time-relative computations use DEMO_AS_OF_DATE -- never wall-clock time.
+Everything reads the pair-per-quarter frame in app.data, never wall-clock time.
 """
 
 import logging
 
-from app.data import AUTH, SCAN_QUARTERLY, STORE_INFO
+from app.data import PAIRS, QUARTERS, SCAN_QUARTERLY, STORE_INFO
 
 logger = logging.getLogger(__name__)
 
-
-def quarter_to_weeks(quarter_str):
-    """Convert 'Q1 2024' to list of week strings ['2024-W01', ..., '2024-W13'].
-
-    Quarter boundaries: Q1=W01-W13, Q2=W14-W26, Q3=W27-W39, Q4=W40-W52.
-    """
-    parts = quarter_str.split()
-    if len(parts) != 2:
-        raise ValueError(f"Invalid quarter format: {quarter_str!r} — expected 'Qn YYYY'")
-    q_label, year_str = parts
-    if len(q_label) != 2 or q_label[0] != "Q" or not q_label[1:].isdigit():
-        raise ValueError(f"Invalid quarter format: {quarter_str!r} — expected 'Qn YYYY'")
-    q_num = int(q_label[1])
-    if not 1 <= q_num <= 4:
-        raise ValueError(f"Invalid quarter number Q{q_num} — expected Q1–Q4")
-    try:
-        year = int(year_str)
-    except ValueError:
-        raise ValueError(f"Invalid year in quarter: {quarter_str!r}") from None
-    start_week = (q_num - 1) * 13 + 1
-    end_week = q_num * 13
-    return [f"{year}-W{w:02d}" for w in range(start_week, end_week + 1)]
+WEEKS_PER_YEAR = 52
 
 
 def quarters_in_range(start_quarter, end_quarter):
-    """Return list of quarter strings from start to end inclusive.
-
-    Covers the 2024-2025 range (8 quarters total).
-    """
-    all_quarters = [f"Q{q} {y}" for y in [2024, 2025] for q in [1, 2, 3, 4]]
+    """Return the quarters from start to end inclusive."""
     try:
-        start_idx = all_quarters.index(start_quarter)
-        end_idx = all_quarters.index(end_quarter)
+        start_idx = QUARTERS.index(start_quarter)
+        end_idx = QUARTERS.index(end_quarter)
     except ValueError:
         logger.warning(
-            "quarters_in_range: %r or %r not in known quarters — returning empty list",
+            "quarters_in_range: %r or %r not in known quarters, returning empty list",
             start_quarter,
             end_quarter,
         )
         return []
-    return all_quarters[start_idx : end_idx + 1]
+    return QUARTERS[start_idx : end_idx + 1]
 
 
 def prior_quarter(quarter_str):
-    """Return the quarter string one quarter before the given quarter."""
-    all_quarters = [f"Q{q} {y}" for y in [2024, 2025] for q in [1, 2, 3, 4]]
-    try:
-        idx = all_quarters.index(quarter_str)
-    except ValueError:
+    """Return the quarter before the given one, or None."""
+    if quarter_str not in QUARTERS[1:]:
         return None
-    if idx == 0:
-        return None
-    return all_quarters[idx - 1]
+    return QUARTERS[QUARTERS.index(quarter_str) - 1]
 
 
-def filter_auth(retailers=None, product_lines=None, sku=None):
-    """Return authorized pairs filtered by retailer, product line, and/or SKU."""
-    auth = AUTH[AUTH["authorized"]]
+def filter_auth(retailers=None, product_lines=None, sku=None, quarter=None):
+    """Pairs authorized in one quarter (default: the latest), filtered.
+
+    Authorizations start and end over time, so every rate divides by the pairs in
+    force in its own quarter.
+    """
+    auth = PAIRS[PAIRS["quarter"] == (quarter or QUARTERS[-1])]
     if retailers:
         auth = auth[auth["retailer_id"].isin(retailers)]
     if product_lines:
@@ -78,11 +51,29 @@ def filter_auth(retailers=None, product_lines=None, sku=None):
 
 
 def carrying_in_quarter(quarter, auth_store_ids, auth_sku_ids=None):
-    """Return SCAN_QUARTERLY rows for carrying stores in the given quarter."""
+    """Return scanning authorized pairs in the given quarter."""
     mask = (SCAN_QUARTERLY["quarter"] == quarter) & SCAN_QUARTERLY["store_id"].isin(auth_store_ids)
     if auth_sku_ids is not None:
         mask = mask & SCAN_QUARTERLY["sku_id"].isin(auth_sku_ids)
     return SCAN_QUARTERLY[mask]
+
+
+def gap_value(auth):
+    """Dollar value of the gap in a filter_auth() frame.
+
+    Returns pairs, valued (pairs with a comparable-store benchmark), weekly dollars,
+    annual dollars and average dollars per valued pair per week.
+    """
+    gaps = auth[~auth["scanned"]]
+    values = gaps["weekly_value"].dropna()
+    weekly = float(values.sum())
+    return {
+        "pairs": len(gaps),
+        "valued": len(values),
+        "weekly": weekly,
+        "annual": weekly * WEEKS_PER_YEAR,
+        "per_pair_week": weekly / len(values) if len(values) else 0.0,
+    }
 
 
 def calc_penetration_rate(quarter, retailers=None, product_lines=None, sku=None):
@@ -92,7 +83,7 @@ def calc_penetration_rate(quarter, retailers=None, product_lines=None, sku=None)
     Carrying = authorized pairs that scanned at least once in the quarter.
     Returns float between 0 and 1.
     """
-    auth = filter_auth(retailers, product_lines, sku)
+    auth = filter_auth(retailers, product_lines, sku, quarter)
     auth_pairs = auth[["sku_id", "store_id"]].drop_duplicates()
     addressable = len(auth_pairs)
     if addressable == 0:
@@ -113,7 +104,7 @@ def calc_acv_pct(quarter, retailers=None, product_lines=None, sku=None):
     Volume tier weights: A=3, B=2, C=1 (proxy for actual ACV dollars).
     Returns float between 0 and 1.
     """
-    auth = filter_auth(retailers, product_lines, sku)
+    auth = filter_auth(retailers, product_lines, sku, quarter)
     if auth.empty:
         return 0.0
 
@@ -146,7 +137,7 @@ def calc_tdp(quarter, retailers=None, product_lines=None, sku=None):
     which it is the reference implementation for.
     Returns a float (total points, not bounded by 1).
     """
-    auth = filter_auth(retailers, product_lines, sku)
+    auth = filter_auth(retailers, product_lines, sku, quarter)
     addressable_ids = set(auth["store_id"].unique())
     if not addressable_ids:
         return 0.0
@@ -162,120 +153,61 @@ def calc_tdp(quarter, retailers=None, product_lines=None, sku=None):
     return per_sku.sum() / total_weight
 
 
-def batch_acv_by_retailer(quarters, retailers, product_lines=None, sku=None):
-    """Compute ACV% for every (retailer, quarter) pair in one pass.
+def _pairs_in(quarters, retailers=None, product_lines=None, sku=None):
+    df = PAIRS[PAIRS["quarter"].isin(quarters)]
+    if retailers:
+        df = df[df["retailer_id"].isin(retailers)]
+    if product_lines:
+        df = df[df["product_line"].isin(product_lines)]
+    if sku:
+        df = df[df["sku_id"] == sku]
+    return df
 
-    Returns dict: {retailer_id: {quarter_str: float}}.
-    """
-    auth = filter_auth(retailers=retailers, product_lines=product_lines, sku=sku)
-    if auth.empty:
-        return {r: {q: 0.0 for q in quarters} for r in retailers}
 
-    store_weights = STORE_INFO[["store_id", "weight", "retailer_id"]].drop_duplicates(
-        subset=["store_id"]
-    )
-    auth_pairs = auth[["sku_id", "store_id"]].drop_duplicates()
-    auth_w = auth_pairs.merge(store_weights, on="store_id", how="left")
-
-    denom = auth_w.groupby("retailer_id")["weight"].sum()
-
-    store_ids = set(auth["store_id"].unique())
-    sku_ids = set(auth["sku_id"].unique())
-    sq = SCAN_QUARTERLY[
-        SCAN_QUARTERLY["quarter"].isin(quarters)
-        & SCAN_QUARTERLY["store_id"].isin(store_ids)
-        & SCAN_QUARTERLY["sku_id"].isin(sku_ids)
-    ].drop_duplicates(subset=["sku_id", "store_id", "quarter"])
-
-    numer = sq.groupby(["retailer_id", "quarter"])["weight"].sum()
-
-    result = {}
-    for r in retailers:
-        result[r] = {}
-        d = denom.get(r, 0)
+def _nested(ids, quarters, numer, denom):
+    out = {}
+    for i in ids:
+        out[i] = {}
         for q in quarters:
-            n = numer.get((r, q), 0)
-            result[r][q] = (n / d) if d > 0 else 0.0
-    return result
+            d = denom.get((i, q), 0)
+            out[i][q] = numer.get((i, q), 0) / d if d > 0 else 0.0
+    return out
+
+
+def batch_acv_by_retailer(quarters, retailers, product_lines=None, sku=None):
+    """Tier-weighted ACV% for every retailer and quarter: {retailer: {quarter: float}}."""
+    df = _pairs_in(quarters, retailers, product_lines, sku)
+    keys = ["retailer_id", "quarter"]
+    return _nested(
+        retailers,
+        quarters,
+        df[df["scanned"]].groupby(keys)["weight"].sum(),
+        df.groupby(keys)["weight"].sum(),
+    )
 
 
 def batch_tdp_by_retailer(quarters, retailers, product_lines=None, sku=None):
-    """Compute TDP for every (retailer, quarter) pair in one pass.
-
-    Honours ``sku`` so a single-item selection reports that item's distribution
-    rather than its whole product line's — otherwise one column of the scorecard
-    describes a different selection than the columns beside it.
-
-    Returns dict: {retailer_id: {quarter_str: float}}.
-    """
-    auth = filter_auth(retailers=retailers, product_lines=product_lines, sku=sku)
-    if auth.empty:
-        return {r: {q: 0.0 for q in quarters} for r in retailers}
-
-    store_weights = STORE_INFO[["store_id", "weight", "retailer_id"]].drop_duplicates(
-        subset=["store_id"]
+    """TDP for every retailer and quarter: {retailer: {quarter: float}}."""
+    df = _pairs_in(quarters, retailers, product_lines, sku)
+    keys = ["retailer_id", "quarter"]
+    return _nested(
+        retailers,
+        quarters,
+        df[df["scanned"]].groupby(keys)["weight"].sum(),
+        df.drop_duplicates(["store_id", "quarter"]).groupby(keys)["weight"].sum(),
     )
-    addressable_ids = set(auth["store_id"].unique())
-
-    denom = (
-        store_weights.loc[store_weights["store_id"].isin(addressable_ids)]
-        .groupby("retailer_id")["weight"]
-        .sum()
-    )
-
-    sku_ids = set(auth["sku_id"].unique())
-    sq = SCAN_QUARTERLY[
-        SCAN_QUARTERLY["quarter"].isin(quarters)
-        & SCAN_QUARTERLY["store_id"].isin(addressable_ids)
-        & SCAN_QUARTERLY["sku_id"].isin(sku_ids)
-    ].drop_duplicates(subset=["sku_id", "store_id", "quarter"])
-
-    per_sku_ret_q = sq.groupby(["retailer_id", "quarter", "sku_id"])["weight"].sum()
-    tdp_by_ret_q = per_sku_ret_q.groupby(level=["retailer_id", "quarter"]).sum()
-
-    result = {}
-    for r in retailers:
-        result[r] = {}
-        d = denom.get(r, 0)
-        for q in quarters:
-            n = tdp_by_ret_q.get((r, q), 0)
-            result[r][q] = (n / d) if d > 0 else 0.0
-    return result
 
 
 def batch_acv_by_product_line(quarters, product_lines, retailers=None, sku=None):
-    """Compute ACV% for every (product_line, quarter) pair in one pass.
-
-    Returns dict: {product_line_prefix: {quarter_str: float}}.
-    """
-    auth = filter_auth(retailers=retailers, product_lines=product_lines, sku=sku)
-    if auth.empty:
-        return {pl: {q: 0.0 for q in quarters} for pl in product_lines}
-
-    store_weights = STORE_INFO[["store_id", "weight"]].drop_duplicates(subset=["store_id"])
-    auth_pairs = auth[["sku_id", "store_id", "product_line"]].drop_duplicates()
-    auth_w = auth_pairs.merge(store_weights, on="store_id", how="left")
-
-    denom = auth_w.groupby("product_line")["weight"].sum()
-
-    store_ids = set(auth["store_id"].unique())
-    sku_ids = set(auth["sku_id"].unique())
-    sq = SCAN_QUARTERLY[
-        SCAN_QUARTERLY["quarter"].isin(quarters)
-        & SCAN_QUARTERLY["store_id"].isin(store_ids)
-        & SCAN_QUARTERLY["sku_id"].isin(sku_ids)
-    ].drop_duplicates(subset=["sku_id", "store_id", "quarter"])
-
-    numer = sq.groupby(["product_line", "quarter"])["weight"].sum()
-
-    result = {}
-    for pl in product_lines:
-        result[pl] = {}
-        d = denom.get(pl, 0)
-        for q in quarters:
-            n = numer.get((pl, q), 0)
-            result[pl][q] = (n / d) if d > 0 else 0.0
-    return result
+    """Tier-weighted ACV% for every product line and quarter."""
+    df = _pairs_in(quarters, retailers, product_lines, sku)
+    keys = ["product_line", "quarter"]
+    return _nested(
+        product_lines,
+        quarters,
+        df[df["scanned"]].groupby(keys)["weight"].sum(),
+        df.groupby(keys)["weight"].sum(),
+    )
 
 
 def calc_period_delta(current_value, prior_value):

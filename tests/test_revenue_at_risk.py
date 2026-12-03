@@ -1,212 +1,122 @@
-"""Revenue at risk — a stated assumption, not a measurement.
+"""The gap's dollar value is measured from comparable stores."""
 
-The store universe carries no price or velocity field and deliberately gains
-none, so this figure is driven entirely by a rate the user sets on screen. These
-tests pin the arithmetic and, more importantly, the failure modes: a free-text
-number input can hand the callback anything.
-"""
-
+import pandas as pd
 import pytest
 
-from app.views.door_count import (
-    DEFAULT_RATE_PER_ITEM_STORE_WEEK,
-    WEEKS_PER_YEAR,
-    _compute_retailer_gaps,
-    _filter_auth_from_dict,
-    _fmt_usd_compact,
-    _revenue_at_risk,
+from app import pairs
+from app.calculations import filter_auth, gap_value
+from app.pdf import render_scorecard_html
+from app.views.door_count import _fmt_usd_compact, method_text, spec_flag
+from app.views.scorecard import _compute_scorecard_data
+
+WEEKS = pd.date_range("2025-10-04", "2025-12-27", freq="7D")
+
+
+def _frames(scans, auth_rows, stores):
+    return {
+        "stores": pd.DataFrame(stores, columns=["store_id", "retailer_id", "region", "volume_tier"]),
+        "auth": pd.DataFrame(
+            auth_rows, columns=["sku", "store_id", "authorized_date", "deauthorized_date"]
+        ),
+        "products": pd.DataFrame(),
+        "weeks": pd.DataFrame({"week_ending": WEEKS}),
+        "scans": pd.DataFrame(
+            scans, columns=["sku", "store_id", "quarter_start", "units", "dollars", "last_week"]
+        ),
+    }
+
+
+def _world(n_same, last="2025-12-27", units=26.0):
+    """One silent West/high store S0, n_same comparables there, 3 East/low stores."""
+    stores = [("S0", "R", "West", "high")]
+    stores += [(f"S{i}", "R", "West", "high") for i in range(1, n_same + 1)]
+    stores += [(f"E{i}", "R", "East", "low") for i in range(3)]
+    auth = [("CHP-AS-001", s[0], "2025-01-01", None) for s in stores]
+    scans = [
+        ("CHP-AS-001", s[0], "2025-10-01", units, 130.0 * (i + 1), last)
+        for i, s in enumerate(stores[1:])
+    ]
+    return _frames(scans, auth, stores)
+
+
+def _gap(frames):
+    df, quarters, _ = pairs.build(frames)
+    assert quarters == ["Q4 2025"]
+    return df[~df["scanned"]].iloc[0]
+
+
+def test_value_is_the_median_of_same_tier_and_region():
+    # comparables sell 130, 260, 390 over 13 weeks: median 260 / 13 = 20 a week
+    assert _gap(_world(3))["weekly_value"] == pytest.approx(20.0)
+
+
+def test_too_few_comparables_widens_to_all_stores():
+    # 2 in tier+region, tier and region alike: falls through to all 5 stores, median 390 / 13
+    assert _gap(_world(2))["weekly_value"] == pytest.approx(30.0)
+
+
+def test_a_store_going_silent_is_not_a_comparable():
+    assert pd.isna(_gap(_world(3, last="2025-11-08"))["weekly_value"])
+
+
+def test_slow_movers_get_no_value():
+    assert pd.isna(_gap(_world(3, units=2.0))["weekly_value"])
+
+
+def test_weeks_silent_counts_from_authorization_when_never_scanned():
+    assert _gap(_world(3))["weeks_silent"] == 13
+
+
+def test_ended_authorizations_are_not_in_the_gap():
+    frames = _world(3)
+    frames["auth"].loc[0, "deauthorized_date"] = "2025-12-01"
+    df, _, _ = pairs.build(frames)
+    assert df["scanned"].all()
+
+
+def test_unknown_volume_tier_is_refused():
+    frames = _world(3)
+    frames["stores"].loc[0, "volume_tier"] = "mega"
+    with pytest.raises(ValueError):
+        pairs.build(frames)
+
+
+def test_gap_value_adds_up():
+    auth = filter_auth()
+    v = gap_value(auth)
+    assert v["annual"] == pytest.approx(auth.loc[~auth["scanned"], "weekly_value"].sum() * 52)
+    assert v["pairs"] == (~auth["scanned"]).sum()
+
+
+def test_retailer_values_sum_to_the_total():
+    parts = [gap_value(g)["annual"] for _, g in filter_auth().groupby("retailer_id")]
+    assert sum(parts) == pytest.approx(gap_value(filter_auth())["annual"])
+
+
+@pytest.mark.parametrize("rate,flagged", [(22.0, False), (30.0, False), (30.5, True), (103, True)])
+def test_spec_flag(rate, flagged):
+    text = spec_flag(rate)
+    assert bool(text) is flagged
+    if flagged:
+        assert "$23 to $30" in text and f"${rate:,.0f}" in text
+
+
+def test_unvalued_pairs_are_disclosed():
+    text = method_text({"pairs": 5, "valued": 3, "per_pair_week": 20.0})
+    assert "2 pairs have no usable comparison" in text
+
+
+@pytest.mark.parametrize(
+    "value,expected", [(0, "$0"), (950, "$950"), (842_660, "$843K"), (2_527_980, "$2.5M")]
 )
+def test_compact_currency(value, expected):
+    assert _fmt_usd_compact(value) == expected
 
 
-class TestRevenueArithmetic:
-    def test_is_pairs_times_rate_times_weeks(self):
-        assert _revenue_at_risk(1000, 10) == 1000 * 10 * WEEKS_PER_YEAR
-
-    def test_scales_linearly_with_the_rate(self):
-        assert _revenue_at_risk(500, 20) == 2 * _revenue_at_risk(500, 10)
-
-    def test_scales_linearly_with_the_gap(self):
-        assert _revenue_at_risk(1000, 15) == 2 * _revenue_at_risk(500, 15)
-
-    def test_default_rate_is_a_positive_number(self):
-        assert DEFAULT_RATE_PER_ITEM_STORE_WEEK > 0
-
-    def test_a_year_is_52_weeks(self):
-        assert WEEKS_PER_YEAR == 52
-
-
-class TestRevenueEdgeCases:
-    """The rate arrives from a user-editable input, so it can be anything."""
-
-    @pytest.mark.parametrize("bad", [None, "", "abc", "12abc", [], {}])
-    def test_unusable_rate_yields_zero_not_an_exception(self, bad):
-        assert _revenue_at_risk(1000, bad) == 0.0
-
-    def test_negative_rate_yields_zero_never_negative_revenue(self):
-        assert _revenue_at_risk(1000, -50) == 0.0
-
-    def test_zero_gap_yields_zero(self):
-        assert _revenue_at_risk(0, 15) == 0.0
-
-    def test_numeric_string_is_accepted(self):
-        assert _revenue_at_risk(100, "10") == 100 * 10 * WEEKS_PER_YEAR
-
-
-class TestCompactCurrencyFormat:
-    @pytest.mark.parametrize(
-        "value,expected",
-        [
-            (0, "$0"),
-            (950, "$950"),
-            (1_000, "$1K"),
-            (842_660, "$843K"),
-            (1_685_320, "$1.7M"),
-            (2_527_980, "$2.5M"),
-            (4_213_300, "$4.2M"),
-        ],
-    )
-    def test_formats(self, value, expected):
-        assert _fmt_usd_compact(value) == expected
-
-
-class TestRevenueAgainstRealGap:
-    def test_matches_the_gap_the_cards_report(self):
-        """The figure must be built from the same gap total shown on screen."""
-        from app.filters import DEFAULT_FILTER_STATE
-
-        auth = _filter_auth_from_dict(dict(DEFAULT_FILTER_STATE))
-        cards = _compute_retailer_gaps(auth, ["Q4 2025"])
-        gap = sum(c["gap_raw"] for c in cards)
-
-        assert gap == 3241, "gap total changed; update this pin deliberately"
-        assert _revenue_at_risk(gap, 15) == pytest.approx(2_527_980.0)
-        assert _fmt_usd_compact(_revenue_at_risk(gap, 15)) == "$2.5M"
-
-    def test_narrowing_the_filter_lowers_the_figure(self):
-        from app.filters import DEFAULT_FILTER_STATE
-
-        all_f = dict(DEFAULT_FILTER_STATE)
-        one_f = dict(DEFAULT_FILTER_STATE)
-        one_f["retailers"] = ["RET-KROGER"]
-
-        gap_all = sum(
-            c["gap_raw"] for c in _compute_retailer_gaps(_filter_auth_from_dict(all_f), ["Q4 2025"])
-        )
-        gap_one = sum(
-            c["gap_raw"] for c in _compute_retailer_gaps(_filter_auth_from_dict(one_f), ["Q4 2025"])
-        )
-
-        assert gap_one < gap_all
-        assert _revenue_at_risk(gap_one, 15) < _revenue_at_risk(gap_all, 15)
-
-
-class TestAssumptionIsDisclosed:
-    def test_the_layout_says_the_figure_is_not_measured(self):
-        """The disclosure is the point of this feature — assert it is present."""
-        from app.views.door_count import layout
-
-        def walk(node):
-            yield node
-            children = getattr(node, "children", None)
-            if isinstance(children, list):
-                for c in children:
-                    yield from walk(c)
-            elif children is not None:
-                yield from walk(children)
-
-        text = " ".join(str(n) for n in walk(layout()) if isinstance(n, str))
-        assert "not measured" in text
-        assert "assumption" in text.lower()
-
-    def test_the_rate_input_exists_with_the_default(self):
-        from app.views.door_count import layout
-
-        found = []
-        queue = [layout()]
-        while queue:
-            node = queue.pop(0)
-            if getattr(node, "id", None) == "dc-rev-rate":
-                found.append(node)
-            children = getattr(node, "children", None)
-            if isinstance(children, list):
-                queue.extend(children)
-            elif children is not None:
-                queue.append(children)
-
-        assert found, "rate input dc-rev-rate not found in the layout"
-        assert found[0].value == DEFAULT_RATE_PER_ITEM_STORE_WEEK
-        assert found[0].min == 0
-
-
-class TestRevenueInThePdf:
-    """The exported scorecard must carry the figure and its assumption together.
-
-    These assert on the rendered HTML rather than the PDF bytes: WeasyPrint
-    cannot run on Windows and there is no CI, so the real engine is exercised
-    only by the two tests that skip here. See HANDOFF Known-but-unfixed.
-    """
-
-    def _data(self, rate=15, **over):
-        from app.filters import DEFAULT_FILTER_STATE
-        from app.views.scorecard import _compute_scorecard_data
-
-        d = _compute_scorecard_data(dict(DEFAULT_FILTER_STATE))
-        d["revenue_rate"] = rate
-        d["revenue_at_risk"] = _fmt_usd_compact(_revenue_at_risk(d["gap_pairs"], rate))
-        d.update(over)
-        return d
-
-    def _html(self, data):
-        from app.pdf import render_scorecard_html
-
-        return render_scorecard_html(data)
-
-    def test_scorecard_gap_matches_the_door_count_gap(self):
-        """Both surfaces must report the same gap or the app contradicts itself."""
-        from app.filters import DEFAULT_FILTER_STATE
-
-        auth = _filter_auth_from_dict(dict(DEFAULT_FILTER_STATE))
-        door_count_gap = sum(c["gap_raw"] for c in _compute_retailer_gaps(auth, ["Q4 2025"]))
-        assert self._data()["gap_pairs"] == door_count_gap
-
-    def test_figure_and_assumption_appear_together(self):
-        html = self._html(self._data(rate=15))
-        assert "$2.5M/yr" in html
-        assert "$15/item/store/week" in html
-        assert "Not measured" in html
-
-    def test_the_rate_reaches_the_pdf(self):
-        assert "$40/item/store/week" in self._html(self._data(rate=40))
-        assert "$7.5/item/store/week" in self._html(self._data(rate=7.5))
-
-    def test_it_is_not_the_hero_number(self):
-        """It must sit below the distribution metrics, outside the hero block."""
-        html = self._html(self._data())
-        body = html[html.find("</style>") :]
-        hero = body[body.find('<div class="hero">') : body.find("Retailer Summary")]
-        assert "revenue-note" not in hero
-
-        i_tables = body.find("Product Line Summary")
-        i_note = body.find('class="revenue-note"')
-        i_exceptions = body.find("Top Exceptions")
-        assert i_tables < i_note < i_exceptions
-
-    def test_omitted_when_there_is_no_gap(self):
-        assert 'class="revenue-note"' not in self._html(
-            self._data(gap_pairs=0, revenue_at_risk="$0")
-        )
-
-    def test_omitted_when_no_rate_was_ever_set(self):
-        assert 'class="revenue-note"' not in self._html(
-            self._data(revenue_rate=None, revenue_at_risk=None)
-        )
-
-    def test_screen_scorecard_data_renders_without_the_revenue_keys(self):
-        """_compute_scorecard_data alone must still render — the keys are added
-        by the download callback, not the computation."""
-        from app.filters import DEFAULT_FILTER_STATE
-        from app.views.scorecard import _compute_scorecard_data
-
-        html = self._html(_compute_scorecard_data(dict(DEFAULT_FILTER_STATE)))
-        assert 'class="revenue-note"' not in html
-        assert "Distribution Scorecard" in html
+def test_pdf_prints_figure_method_and_flag():
+    data = _compute_scorecard_data({"end_quarter": "Q4 2025"})
+    html = render_scorecard_html({**data, "revenue_flag": spec_flag(103)})
+    assert data["revenue_at_risk"] in html
+    assert "comparable scanning stores" in html
+    assert "Read this dollar figure as high" in html
+    assert html.index("Product Line Summary") < html.index(data["revenue_at_risk"])

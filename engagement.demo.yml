@@ -2,8 +2,8 @@
 # Lailara LLC — Door Math engagement config (DEMO)
 #
 # Demo identity is the canonical Cinderhaven brand; `demo: true` so the deploy
-# guard ignores it. The deployed demo renders from the seeded
-# cinderhaven_store_universe package — this config exercises client_mode.py on
+# guard ignores it. The deployed demo reads the
+# main Cinderhaven database; this config exercises client_mode.py on
 # demo-shaped POS files under client-data/ (gitignored, never committed).
 # ─────────────────────────────────────────────────────────────────────────────
 

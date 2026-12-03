@@ -1,5 +1,25 @@
 # Door Math — Decisions
 
+## 2026-12-02 — Main Cinderhaven dataset (owner chose option A)
+
+**The app reads the main Cinderhaven database live, at start-up, with a read-only login.**
+Owner's choice: same tables as Void Finder. Live read rather than a frozen file so the two
+tools cannot drift; summed per quarter in SQL; read-only transaction. Start-up fails if a
+table is empty, because missing scan rows would print a false gap.
+
+**The store-universe package is a test stand-in only.** Deleting it stays with plan U12.
+
+**Dollars use Void Finder's comparable-store rule, not an assumed rate.** This replaces the
+assumed-rate decision below ("revenue at risk ... assumes") by the owner's choice of A.
+Checked against Void Finder's own `find_voids`: same value on all 3,241 stand-in gaps.
+The page flags the value if it is above $30 per item per store per week (spec: $23 to $30).
+
+**Every tab uses one test: no scan in the quarter.** The Exceptions tab's "more than four
+silent weeks" is gone.
+
+**Slow leaks come from the data** (more than 10 points off peak). The six planted ones were
+in the old package; choosing A gave them up.
+
 ## 2026-07-29 — Font integrity and the cross-repo sweep
 
 **Detect by weight, verify by hash, never detect by hash.**

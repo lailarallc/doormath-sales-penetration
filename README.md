@@ -10,7 +10,7 @@ Of the stores that could carry an item, how many actually do — and is that num
 - **Weighted distribution (ACV%)** — % of all-commodity volume flowing through carrying stores
 - **TDP (Total Distribution Points)** — sum of ACV% across items; captures breadth and depth
 - **Authorized vs scanning gap** — the delta between "retailer says yes" and "the shelf says yes"
-- **Slow-leak detection** — two SKUs (CHP-DG-003, CHP-SC-007) quietly losing doors quarter over quarter without obvious signal
+- **Slow-leak detection**: any item that lost more than 10 points of unweighted distribution from its peak quarter
 
 Four views: Door Count (current state), Trends (ACV%/TDP trajectory), Exceptions (authorized-but-not-scanning), Scorecard (one-page PDF summary).
 
@@ -24,9 +24,14 @@ Built on the Cinderhaven synthetic dataset — a ~$25M specialty food brand, 50 
 
 ## Data contract
 
-**Canonical baseline:** 50 SKUs · 5 product lines (AS·PS·SC·DG·SB) · 6 retailers (Walmart·Costco·Whole Foods·Sprouts·Kroger·Regional Group) · 10 channels (6 retail + UNFI·KeHE·DPI + DTC)
+Read live from the main Cinderhaven database with a read-only login: `raw.stores`, `raw.distribution_log`, `raw.scan_data`, `raw.product_master`. These are the tables Void Finder reads. The app refuses to start if the database is unreachable or a table is empty.
 
-Extended with a shared store universe package (`packages/cinderhaven-store-universe/`): 640 doors across 6 retailers with volume tiers, an authorization matrix with deliberate gaps, weekly POS scan data (Q1 2024 – Q4 2025), and two slow-leak distribution stories.
+- **Gap:** an authorized item-store pair with no scan in the selected quarter. Void Finder's test is six silent weeks.
+- **Dollar value:** median weekly sales of the same item in comparable stores (same volume tier and region), the Void Finder rule.
+- **ACV%:** weighted by store volume tier, not true all-commodity volume.
+- **Retailers:** shown by label (`reference/retailer_display_labels.json`).
+
+`packages/cinderhaven-store-universe/` is test data only.
 
 ## Quick start
 
@@ -38,7 +43,7 @@ python -m venv .venv
 pip install -e packages/cinderhaven-store-universe
 pip install -e packages/lailara-palette
 pip install -e ".[dev]"
-python wsgi.py
+python wsgi.py                # needs DATABASE_URL (read-only login)
 ```
 
 Open http://localhost:8050
@@ -61,7 +66,7 @@ PDF generation works inside the Docker container. On Windows, the scorecard scre
 
 ```
 docker build -t doormath .
-docker run -p 8050:8050 doormath
+docker run -p 8050:8050 -e DATABASE_URL doormath
 ```
 
 ### Tests
@@ -76,6 +81,7 @@ python -m pytest tests/ packages/cinderhaven-store-universe/tests/ -v
 - Dash 3.x / Plotly (SVG charts)
 - dash-ag-grid (exception table)
 - pandas / numpy
+- psycopg2 (Postgres, read-only)
 - WeasyPrint + Jinja2 (PDF scorecard)
 - Gunicorn, Docker
 - Fly.io (1024MB, auto-stop)

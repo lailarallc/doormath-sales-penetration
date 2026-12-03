@@ -88,6 +88,9 @@ class TestScorecardData:
             "quarter_label",
             "generation_date",
             "gap_pairs",
+            "revenue_at_risk",
+            "revenue_method",
+            "revenue_flag",
         }
         assert set(data.keys()) == expected_keys
 
@@ -170,7 +173,7 @@ class TestScorecardData:
         }
         data = _compute_scorecard_data(filters)
         assert len(data["retailer_rows"]) == 1
-        assert data["retailer_rows"][0]["name"] == "Walmart"
+        assert data["retailer_rows"][0]["name"] == "National mass retailer"
 
     def test_filter_restricts_product_lines(self):
         """Filtering to one product line should produce 1 product line row."""

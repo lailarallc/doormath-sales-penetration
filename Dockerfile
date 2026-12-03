@@ -16,8 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install vendored packages first (change less often)
 COPY packages/lailara-palette/ /app/packages/lailara-palette/
 RUN pip install --no-cache-dir /app/packages/lailara-palette/
-COPY packages/cinderhaven-store-universe/ /app/packages/cinderhaven-store-universe/
-RUN pip install --no-cache-dir /app/packages/cinderhaven-store-universe/
 
 # Install app dependencies
 COPY pyproject.toml /app/
@@ -26,10 +24,8 @@ RUN pip install --no-cache-dir ".[pdf]"
 # Copy application code
 COPY app/ /app/app/
 COPY assets/ /app/assets/
+COPY reference/retailer_display_labels.json /app/reference/retailer_display_labels.json
 COPY wsgi.py /app/
-
-# Pre-build parquet cache so cold starts don't block port binding
-RUN python -c "from app.data import SCAN_QUARTERLY, LAST_SCAN; print(f'Cache built: {len(SCAN_QUARTERLY)} quarterly rows, {len(LAST_SCAN)} last-scan rows')"
 
 EXPOSE 8050
 

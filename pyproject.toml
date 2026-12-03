@@ -15,17 +15,17 @@ dependencies = [
     # means a future Dash release could break startup before health checks pass.
     "flask>=3.0",
     "jinja2>=3.1",
-    # Local packages under packages/. Install them by path before this project;
-    # neither name resolves from a package index. See the README Quick start.
-    "cinderhaven-store-universe",
+    # Same pinned driver as Void Finder.
+    "psycopg2-binary==2.9.12",
+    # Local package under packages/. Install it by path before this project;
+    # the name does not resolve from a package index. See the README Quick start.
     "lailara-palette",
-    "pyarrow>=15.0",
 ]
 
 [project.optional-dependencies]
 # pypdf parses the produced PDF in tests/test_pdf_fonts.py. Grepping the raw
 # bytes does not work — WeasyPrint writes objects into compressed /ObjStm.
-dev = ["pytest>=8.0", "ruff>=0.4", "pypdf>=4.0", "fonttools>=4.40"]
+dev = ["pytest>=8.0", "ruff>=0.4", "pypdf>=4.0", "fonttools>=4.40", "cinderhaven-store-universe"]
 pdf = ["weasyprint>=68.0,<69.0"]
 
 [tool.setuptools.packages.find]

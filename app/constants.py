@@ -5,7 +5,6 @@ of truth). Doormath re-exports them under short semantic aliases that the rest
 of the app imports.
 """
 
-from cinderhaven_store_universe import DEMO_AS_OF_DATE as _DEMO_AS_OF_DATE
 from lailara_palette import (
     LL_CANVAS,
     LL_CARD_BG,
@@ -42,9 +41,6 @@ from lailara_palette import (
     LL_TOKYO_LIGHT,
     LL_TOKYO_SURFACE,
 )
-
-# Re-export
-DEMO_AS_OF_DATE = _DEMO_AS_OF_DATE
 
 # ── Canvas & London greyscale ──
 # The palette has no standalone white — the DS replaces London-100 with the warm

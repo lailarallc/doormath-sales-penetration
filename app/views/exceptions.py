@@ -4,7 +4,6 @@ import json
 
 import dash_ag_grid as dag
 import pandas as pd
-from cinderhaven_store_universe.constants import SKU_NAMES
 from dash import Input, Output, State, callback, dcc, html, no_update
 
 from app.calculations import filter_auth
@@ -28,20 +27,18 @@ from app.constants import (
     WHITE,
     fmt_number,
 )
-from app.data import DEMO_AS_OF_DATE, LAST_SCAN, PL_NAMES, STORES
+from app.data import PL_NAMES, SKU_NAMES
 from app.export import export_csv
+from app.retailer_labels import store_label
 
 _PL_NAMES = PL_NAMES
-
-# ── Silence threshold: more than 4 weeks without a scan ──
-SILENCE_THRESHOLD_WEEKS = 4
 
 
 # ── Helpers ──
 
 
 def sku_to_item_name(sku_id):
-    """Look up display name from the store universe SKU_NAMES mapping."""
+    """Look up display name from the product master."""
     return SKU_NAMES.get(sku_id, sku_id)
 
 
@@ -51,24 +48,11 @@ def sku_to_product_line(sku_id):
     return _PL_NAMES.get(line_code, line_code)
 
 
-def _demo_as_of_week_index():
-    """Return the anchor week index for weeks-silent math (2025-W52).
-
-    DEMO_AS_OF_DATE is Monday 2025-12-29, which ISO-8601 places in
-    2026-W01.  Anchoring on that week overstated every weeks-silent
-    figure by one versus the final data week.  The anchor is the last
-    *completed* scan week: seven days earlier lands on 2025-12-22,
-    which truly falls in 2025-W52 — the last week in the scan data.
-    """
-    iso = (DEMO_AS_OF_DATE - pd.Timedelta(days=7)).isocalendar()
-    return iso[0] * 100 + iso[1]
-
-
 def compute_exceptions(filters):
-    """Compute the exception list from filter state.
+    """List the gap: pairs authorized in the end quarter with no scan in it.
 
-    An exception is an authorized item-store pair where the last scan
-    is more than SILENCE_THRESHOLD_WEEKS before DEMO_AS_OF_DATE.
+    The same test as the Door Count tab, so the two counts are equal. Weeks silent
+    counts to the end quarter's last week.
 
     Returns:
         tuple: (exception_rows as list of dicts, total_authorized_pairs int)
@@ -77,88 +61,30 @@ def compute_exceptions(filters):
         retailers=filters.get("retailers"),
         product_lines=filters.get("product_lines"),
         sku=filters.get("sku"),
+        quarter=filters.get("end_quarter"),
     )
-    total_authorized = len(auth)
+    gaps = auth[~auth["scanned"]].sort_values(
+        ["weeks_silent", "sku_id", "store_id"], ascending=[False, True, True]
+    )
+    if gaps.empty:
+        return [], len(auth)
 
-    if total_authorized == 0:
-        return [], 0
-
-    auth_pairs = auth[
-        ["sku_id", "store_id", "retailer_id", "product_line", "authorized_date"]
-    ].copy()
-
-    merged = auth_pairs.merge(LAST_SCAN, on=["sku_id", "store_id"], how="left")
-
-    # Compute weeks silent (vectorized)
-    demo_week_idx = _demo_as_of_week_index()
-    demo_year = demo_week_idx // 100
-    demo_week = demo_week_idx % 100
-
-    parts = merged["last_scan_week"].str.split("-W", expand=True)
-    last_year = pd.to_numeric(parts[0], errors="coerce")
-    last_week = pd.to_numeric(parts[1], errors="coerce")
-    weeks_since_scan = (demo_year - last_year) * 52 + (demo_week - last_week)
-
-    # Never-scanned pairs have no last_scan_week.  Their true silence span
-    # is the time since authorization ('YYYY-Wnn' week strings, always
-    # present for authorized pairs) — not a flat sentinel.  They remain
-    # visibly distinct via last_scan_date == "Never".
-    auth_parts = merged["authorized_date"].str.split("-W", expand=True)
-    auth_year = pd.to_numeric(auth_parts[0], errors="coerce")
-    auth_week = pd.to_numeric(auth_parts[1], errors="coerce")
-    weeks_since_auth = (demo_year - auth_year) * 52 + (demo_week - auth_week)
-
-    merged["weeks_silent"] = weeks_since_scan.fillna(weeks_since_auth).astype(int)
-
-    # Filter to exceptions: weeks_silent > threshold
-    exceptions = merged[merged["weeks_silent"] > SILENCE_THRESHOLD_WEEKS].copy()
-
-    if exceptions.empty:
-        return [], total_authorized
-
-    store_info = STORES[["store_id", "retailer_name", "region", "volume_tier"]].drop_duplicates()
-    exceptions = exceptions.merge(store_info, on="store_id", how="left")
-
-    # Generate item names and product line names
-    exceptions["item_name"] = exceptions["sku_id"].apply(sku_to_item_name)
-    exceptions["product_line_name"] = exceptions["sku_id"].apply(sku_to_product_line)
-
-    # Format last_scan_date for display
-    exceptions["last_scan_date"] = exceptions["last_scan_week"].fillna("Never")
-
-    # Select and order columns for the grid
-    result = exceptions[
-        [
-            "sku_id",
-            "item_name",
-            "product_line_name",
-            "retailer_name",
-            "store_id",
-            "region",
-            "authorized_date",
-            "last_scan_date",
-            "weeks_silent",
-            "volume_tier",
-        ]
-    ].copy()
-
-    result.columns = [
-        "sku_id",
-        "item_name",
-        "product_line",
-        "retailer_name",
-        "store_id",
-        "region",
-        "authorized_date",
-        "last_scan_date",
-        "weeks_silent",
-        "volume_tier",
-    ]
-
-    # Sort by weeks_silent descending
-    result = result.sort_values("weeks_silent", ascending=False)
-
-    return result.to_dict("records"), total_authorized
+    result = pd.DataFrame(
+        {
+            "sku_id": gaps["sku_id"],
+            "item_name": gaps["sku_id"].map(sku_to_item_name),
+            "product_line": gaps["sku_id"].map(sku_to_product_line),
+            "retailer_name": gaps["retailer_name"],
+            # Store numbers repeat across retailers, so the key is retailer + store.
+            "store_id": gaps["store_id"].map(store_label),
+            "region": gaps["region"],
+            "authorized_date": gaps["authorized_date"].dt.strftime("%Y-%m-%d"),
+            "last_scan_date": gaps["last_week"].dt.strftime("%Y-%m-%d").fillna("Never"),
+            "weeks_silent": gaps["weeks_silent"].astype(int),
+            "volume_tier": gaps["volume_tier"],
+        }
+    )
+    return result.to_dict("records"), len(auth)
 
 
 def compute_summary_stats(exception_rows, total_authorized):
@@ -179,7 +105,7 @@ def compute_summary_stats(exception_rows, total_authorized):
 
     df = pd.DataFrame(exception_rows)
     total_exceptions = len(df)
-    unique_stores = df["store_id"].nunique()
+    unique_stores = len(df[["retailer_name", "store_id"]].drop_duplicates())
     avg_weeks_silent = df["weeks_silent"].mean()
 
     # Top 3 retailers by exception count
@@ -408,7 +334,7 @@ def layout():
                         style={"width": "100%"},
                         className="ag-theme-alpine",
                     ),
-                    **{"aria-label": "Exception detail — authorized items not scanning"},
+                    **{"aria-label": "Exception detail: authorized items not scanning"},
                 ),
                 type="default",
                 color=CHICAGO_20,
@@ -541,7 +467,7 @@ def _update_exceptions_view(filter_json, active_tab):
         insight_cards.append(
             stat_card(
                 pct_display,
-                f"of authorized pairs not scanning — "
+                f"of authorized pairs not scanning: "
                 f"{fmt_number(stats['total_exceptions'])} of {fmt_number(total_authorized)}",
             )
         )
@@ -552,7 +478,7 @@ def _update_exceptions_view(filter_json, active_tab):
             insight_cards.append(
                 stat_card(
                     fmt_number(never_count),
-                    "pairs never scanned — authorizations on paper only",
+                    "pairs never scanned: authorized on paper only",
                 )
             )
 
@@ -614,7 +540,7 @@ def _show_detail_card(selected_rows):
     row = selected_rows[0]
 
     return dark_callout_card(
-        title=f"{row.get('sku_id', '')} — {row.get('item_name', '')}",
+        title=f"{row.get('sku_id', '')}: {row.get('item_name', '')}",
         subtitle=f"{row.get('retailer_name', '')} / Store {row.get('store_id', '')}",
         rows=[
             {"label": "Product Line", "value": str(row.get("product_line", ""))},

@@ -16,7 +16,8 @@ No dash-bootstrap-components — lailara-frame.css is the design system.
 - `app/` — Dash application package (app.py, layout.py, filters.py, constants.py, charts.py, components.py, calculations.py, export.py, pdf.py)
 - `app/views/` — one module per tab (door_count, trends, exceptions, scorecard)
 - `app/templates/scorecard.html` — Jinja2 template for PDF generation
-- `packages/cinderhaven-store-universe/` — versioned data package (stores, auth matrix, scans, slow-leak)
+- `app/db.py` + `app/pairs.py` — live read of the main Cinderhaven database (read-only login, `DATABASE_URL`), one row per authorized pair per quarter
+- `packages/cinderhaven-store-universe/` — test stand-in data only; the app never reads it
 - `assets/` — lailara-frame.css, style.css (overrides only), self-hosted woff2 fonts
 - `tests/` — pytest
 
@@ -25,7 +26,8 @@ No dash-bootstrap-components — lailara-frame.css is the design system.
 - Follow the Lailara design system for all charts and UI (see global CLAUDE.md)
 - Cinderhaven canonical figures are authoritative — do not invent item or retailer data
 - All hex values live in `app/constants.py` (Python side) or CSS `:root` — nowhere else
-- `DEMO_AS_OF_DATE = pd.Timestamp('2025-12-29')` — never use `datetime.now()` for time-relative computations
+- Dates come from the last week in the data (`DATA_AS_OF`); never use `datetime.now()`
+- Show retailer labels (`reference/retailer_display_labels.json`), never a real retailer name; no em or en dashes in page text
 - "Retailer" not "banner" — consistent terminology throughout
 - All charts: Economist style, SVG-based, horizontal gridlines only, text labels on every data point
 - Click-to-pin interactions (not hover tooltips) per Lailara design system

@@ -7,46 +7,8 @@ from app.calculations import (
     calc_penetration_rate,
     calc_period_delta,
     calc_tdp,
-    quarter_to_weeks,
     quarters_in_range,
 )
-
-# -- quarter_to_weeks --
-
-
-def test_quarter_to_weeks_q1_returns_13_weeks():
-    """Q1 2024 produces 13 weeks from W01 through W13."""
-    weeks = quarter_to_weeks("Q1 2024")
-    assert len(weeks) == 13
-    assert weeks[0] == "2024-W01"
-    assert weeks[-1] == "2024-W13"
-
-
-def test_quarter_to_weeks_q4_returns_w40_to_w52():
-    """Q4 2025 produces weeks W40 through W52."""
-    weeks = quarter_to_weeks("Q4 2025")
-    assert len(weeks) == 13
-    assert weeks[0] == "2025-W40"
-    assert weeks[-1] == "2025-W52"
-    # Verify no overlap with Q3
-    assert "2025-W39" not in weeks
-
-
-def test_quarter_to_weeks_q2_boundaries():
-    """Q2 starts at W14 and ends at W26."""
-    weeks = quarter_to_weeks("Q2 2025")
-    assert len(weeks) == 13
-    assert weeks[0] == "2025-W14"
-    assert weeks[-1] == "2025-W26"
-
-
-def test_quarter_to_weeks_q3_boundaries():
-    """Q3 starts at W27 and ends at W39."""
-    weeks = quarter_to_weeks("Q3 2024")
-    assert len(weeks) == 13
-    assert weeks[0] == "2024-W27"
-    assert weeks[-1] == "2024-W39"
-
 
 # -- quarters_in_range --
 
@@ -182,24 +144,15 @@ def test_period_delta_none_current():
     assert calc_period_delta(None, 0.5) == 0.0
 
 
-# -- DEMO_AS_OF_DATE consistency --
-
-
-def test_calculations_use_demo_as_of_date():
-    """The data layer uses DEMO_AS_OF_DATE, not wall-clock time."""
-    import pandas as pd
-    from cinderhaven_store_universe.constants import DEMO_AS_OF_DATE as canonical_date
-
-    assert canonical_date == pd.Timestamp("2025-12-29")
+# -- No wall clock --
 
 
 def test_no_wall_clock_time_in_app_source():
     """No app module may read the wall clock for a time-relative computation.
 
     The synthetic data ends in 2025 while the real clock is past it, so any
-    datetime.now()/date.today() silently shifts every silence figure. The test
-    above only re-checks a constant inside the data package — it imports nothing
-    from app/, so the rule it is named for could be broken without it failing.
+    datetime.now()/date.today() silently shifts every silence figure. Dates
+    come from the last week in the data.
     """
     import pathlib
     import re
@@ -215,15 +168,15 @@ def test_no_wall_clock_time_in_app_source():
             if banned.search(line):
                 offenders.append(f"{path.relative_to(app_dir.parent)}:{lineno}: {line.strip()}")
 
-    assert not offenders, "wall-clock time in app source; use DEMO_AS_OF_DATE:\n" + "\n".join(
+    assert not offenders, "wall-clock time in app source; use the last data week:\n" + "\n".join(
         offenders
     )
 
 
 def test_scorecard_generation_date_is_pinned():
-    """The scorecard stamps the demo date, not today's date."""
+    """The scorecard stamps the last data week, not today's date."""
     from app.filters import DEFAULT_FILTER_STATE
     from app.views.scorecard import _compute_scorecard_data
 
     data = _compute_scorecard_data(dict(DEFAULT_FILTER_STATE))
-    assert data["generation_date"] == "2025-12-29"
+    assert data["generation_date"] == "2025-12-27"

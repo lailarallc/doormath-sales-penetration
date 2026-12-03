@@ -161,9 +161,8 @@ class TestFooterSeparator:
         css = TEMPLATE.read_text(encoding="utf-8")
         footer = re.search(r"@bottom-left\s*\{(.*?)\}", css, re.S).group(1)
         content = re.search(r'content:\s*"([^"]*)"', footer).group(1)
-        assert "\\2014" not in content, "use a literal em dash; the escape eats the space"
-        assert "—" in content
-        assert "Provisions — Distribution" in content
+        assert "\\2014" not in content, "a hex escape eats the space after it"
+        assert content == "Cinderhaven Provisions: Distribution Scorecard"
 
 
 class TestExceptionIdColumn:
@@ -196,12 +195,9 @@ class TestRenderedPdfEmbedsBrandFonts:
         pytest.importorskip("weasyprint")
         from app.filters import DEFAULT_FILTER_STATE
         from app.pdf import generate_scorecard_pdf
-        from app.views.door_count import _fmt_usd_compact, _revenue_at_risk
         from app.views.scorecard import _compute_scorecard_data
 
         data = _compute_scorecard_data(dict(DEFAULT_FILTER_STATE))
-        data["revenue_rate"] = 15
-        data["revenue_at_risk"] = _fmt_usd_compact(_revenue_at_risk(data["gap_pairs"], 15))
         return generate_scorecard_pdf(data)
 
     @staticmethod

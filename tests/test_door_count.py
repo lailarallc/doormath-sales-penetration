@@ -174,22 +174,6 @@ def test_retailer_bar_chart_has_correct_groups():
         assert item["authorized_pairs"] >= item["scanning_pairs"]
 
 
-def test_quarter_to_weeks():
-    """Quarter-to-week mapping produces 13 weeks per quarter."""
-    from app.calculations import quarter_to_weeks
-
-    q1 = quarter_to_weeks("Q1 2025")
-    assert len(q1) == 13
-    assert "2025-W01" in q1
-    assert "2025-W13" in q1
-    assert "2025-W14" not in q1
-
-    q4 = quarter_to_weeks("Q4 2025")
-    assert len(q4) == 13
-    assert "2025-W40" in q4
-    assert "2025-W52" in q4
-
-
 def test_prior_quarter():
     """_prior_quarter returns the correct preceding quarter."""
     from app.calculations import prior_quarter

@@ -16,7 +16,6 @@ def test_constants_imports():
     from app.constants import (  # noqa: F401
         CANVAS,
         CHICAGO_20,
-        DEMO_AS_OF_DATE,
         FONT_SANS,
         FONT_SERIF,
         HK_35,

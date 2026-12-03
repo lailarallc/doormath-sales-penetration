@@ -1,7 +1,6 @@
 """Tests for the Exceptions view — data computation, layout, and summary stats."""
 
 from app.views.exceptions import (
-    SILENCE_THRESHOLD_WEEKS,
     compute_exceptions,
     compute_summary_stats,
     layout,
@@ -124,23 +123,23 @@ class TestComputeExceptions:
         }
         assert set(rows[0].keys()) == expected_cols
 
-    def test_all_exceptions_exceed_threshold(self):
-        """Every exception row should have weeks_silent > SILENCE_THRESHOLD_WEEKS."""
-        filters = {
-            "retailers": [],
-            "product_lines": [],
-            "sku": None,
-            "start_quarter": "Q1 2025",
-            "end_quarter": "Q4 2025",
-        }
-        rows, _ = compute_exceptions(filters)
-        # Without this the loop below passes vacuously on an empty list.
-        assert rows, "expected exceptions across all retailers in Q1-Q4 2025"
-        for row in rows:
-            assert row["weeks_silent"] > SILENCE_THRESHOLD_WEEKS, (
-                f"Row {row['sku_id']}@{row['store_id']} has weeks_silent="
-                f"{row['weeks_silent']} which is <= {SILENCE_THRESHOLD_WEEKS}"
-            )
+    def test_same_test_as_door_count(self):
+        """Exceptions equal the Door Count gap for every quarter, and none scanned in it."""
+        from app.data import QUARTERS
+        from app.views.door_count import _compute_retailer_gaps, _filter_auth_from_dict
+
+        for q in QUARTERS:
+            filters = {"retailers": [], "product_lines": [], "sku": None, "end_quarter": q}
+            rows, total = compute_exceptions(filters)
+            auth = _filter_auth_from_dict(filters)
+            gap = sum(c["gap_raw"] for c in _compute_retailer_gaps(auth, [q]))
+            assert rows and len(rows) == gap and total == len(auth)
+
+    def test_rows_carry_labels_not_real_names(self):
+        rows, _ = compute_exceptions({})
+        text = " ".join(f"{r['retailer_name']} {r['store_id']}" for r in rows)
+        for name in ("Walmart", "Kroger", "Sprouts", "Whole Foods", "Costco"):
+            assert name.lower() not in text.lower() and name.upper().replace(" ", "") not in text
 
     def test_empty_retailers_filter_returns_all(self):
         """Empty retailer list should not restrict — returns all retailers."""
