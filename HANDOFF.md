@@ -2,6 +2,32 @@
 
 ## Current phase
 
+**Live on the main Cinderhaven dataset (2026-12-03, code commit c330f2c).** See the
+2026-12-03 entry below. Text under "July 2026 state" is history.
+
+## 2026-12-03 13:26
+
+**Started from:** the live app reading its own packaged test data.
+
+**Did:** moved it to the main Cinderhaven database (read-only connection, shared
+`retail_velocity_decision_tool` login, `DATABASE_URL` as a Fly secret); shipped the owner's
+review changes (caveats, phone layout, gap charts, Trends, PDF).
+
+**State:** live and checked at 1440 and 375. Q4 2025: 9,176 pairs authorized, 9,052 scanning
+(98.6%), 124 not scanning, $668,854 a year, no slow leaks. Tests at c330f2c: 242 passed, 5
+skipped on Windows; 235 passed, 5 skipped in the Linux image. No canon figure or database
+change. Live PDF downloads, but that copy was not opened.
+
+**Next:**
+1. After the early-2027 data rebuild, recheck every figure and the page caveats. The dollars
+   ($104 a gap a week) are above the $23 to $30 design target.
+2. Fix the README typo "any item that whose share" (slow-leak line).
+3. Run `/improve`; its 2026-10-23 review date has passed.
+4. Remove the `doormath-main-dataset` worktree and `main-dataset` branch once no session uses
+   them. Their content is on main.
+
+## July 2026 state (history)
+
 Review pass complete and **shipped**. 31 commits on `main`, pushed, deployed as
 Fly **v20**. Live assets verified against HEAD; every ui-review DOM, layout and
 design check passes on production. 179 tests pass, 2 skip (WeasyPrint on

@@ -44,6 +44,9 @@ sentence in normal text.
 **The gap chart plots the gap, not scanning plus gap.** Owner's choice. The
 product line chart does the same, for the end quarter, in one color.
 
+**On both Trends charts, retailer lines are solid and only the median is dashed.** Owner's
+choice. Do not use dashes to tell retailers apart.
+
 ## 2026-07-29 — Font integrity and the cross-repo sweep
 
 **Detect by weight, verify by hash, never detect by hash.**

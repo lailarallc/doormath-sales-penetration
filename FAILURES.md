@@ -1,5 +1,21 @@
 # Door Math — Failures
 
+## 2026-12-03
+
+**A local preview kept running after its task was stopped.** TaskStop ended the wrapper, not
+the Python server, so the port stayed taken. Fix: find the process, check that its command
+line is our own serve script, stop it, then confirm the port is free.
+
+**A test read a callback result by position and broke when the callback gained an output.**
+The slow-leak test picked the wrong item. Fixed by moving the index. When adding an output,
+check every test that unpacks that callback.
+
+**A PDF table row split across two pages.** Unit tests could not see it; rendering the PDF in
+the Linux image did. Fix: `break-inside: avoid` on table rows.
+
+**Opening a PDF turned the preview tab into a local file page.** Later page checks would have
+read the wrong page. Fix: open a new tab, and check the address before trusting a check.
+
 ## 2026-07-29
 
 **A measurement tool read as evidence before checking it measured anything — twice.**

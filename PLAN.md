@@ -1,8 +1,8 @@
 # Door Math — Plan
 
 **Tier:** Medium
-**Status:** Active — review pass complete (2026-07-27), 23 commits on `main` not
-yet deployed. Deploy first. Revenue framing blocked pending a decision.
+**Status:** Live on the main Cinderhaven dataset (2026-12-03). Next: recheck figures after
+the early-2027 data rebuild.
 
 ## Implementation Units (from plan doc)
 
