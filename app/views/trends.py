@@ -43,12 +43,9 @@ RETAILER_COLORS = {}
 for i, ret_id in enumerate(_RETAILER_IDS_SORTED):
     RETAILER_COLORS[ret_id] = CATEGORICAL_6[i % len(CATEGORICAL_6)]
 
-_LINE_DASHES = ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"]
 _MARKER_SYMBOLS = ["circle", "square", "diamond", "triangle-up", "cross", "star"]
-RETAILER_LINE_STYLES = {}
 RETAILER_MARKERS = {}
 for i, ret_id in enumerate(_RETAILER_IDS_SORTED):
-    RETAILER_LINE_STYLES[ret_id] = _LINE_DASHES[i % len(_LINE_DASHES)]
     RETAILER_MARKERS[ret_id] = _MARKER_SYMBOLS[i % len(_MARKER_SYMBOLS)]
 
 
@@ -184,7 +181,7 @@ def _auto_y_range(all_values):
 def _build_acv_chart(acv_data, quarters, selected_point=None):
     """Build ACV% trend line chart with one line per retailer plus a median reference.
 
-    Each retailer gets a unique color, line dash, and marker symbol so all 6
+    Each retailer gets a unique color and marker symbol so all 6
     lines are visually distinguishable even when values cluster tightly.
     The y-axis runs from 95% to 100% so the lines can be told apart; the footnote says so.
     """
@@ -217,7 +214,6 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
 
     for ret_id in sorted(acv_data.keys()):
         color = RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0])
-        dash = RETAILER_LINE_STYLES.get(ret_id, "solid")
         symbol = RETAILER_MARKERS.get(ret_id, "circle")
         name = _RETAILER_NAMES.get(ret_id, ret_id)
         values = [acv_data[ret_id].get(q, 0.0) for q in quarters]
@@ -234,7 +230,7 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
                 y=pct_values,
                 mode="lines+markers",
                 name=name,
-                line=dict(color=color, width=2.5, dash=dash),
+                line=dict(color=color, width=2.5),
                 marker=dict(color=color, size=8, symbol=symbol),
                 cliponaxis=False,
                 opacity=opacity,
@@ -274,7 +270,7 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
 def _build_tdp_chart(tdp_data, quarters, selected_point=None):
     """Build TDP trend line chart with one line per retailer plus a median reference.
 
-    Each retailer gets a unique color, line dash, and marker symbol.
+    Each retailer gets a unique color and marker symbol.
     Y-axis auto-scales to the data range.
     """
     fig = go.Figure()
@@ -304,7 +300,6 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
 
     for ret_id in sorted(tdp_data.keys()):
         color = RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0])
-        dash = RETAILER_LINE_STYLES.get(ret_id, "solid")
         symbol = RETAILER_MARKERS.get(ret_id, "circle")
         name = _RETAILER_NAMES.get(ret_id, ret_id)
         true_values = [tdp_data[ret_id].get(q, 0.0) for q in quarters]
@@ -320,7 +315,7 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
                 y=[round(v, 1) for v in true_values],
                 mode="lines+markers",
                 name=name,
-                line=dict(color=color, width=2.5, dash=dash),
+                line=dict(color=color, width=2.5),
                 marker=dict(color=color, size=8, symbol=symbol),
                 cliponaxis=False,
                 opacity=opacity,

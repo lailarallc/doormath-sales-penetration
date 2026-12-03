@@ -143,6 +143,7 @@ def test_trend_charts_carry_no_labels():
     ):
         assert not fig.layout.annotations
         assert all("text" not in t.mode for t in fig.data)
+        assert [t.name for t in fig.data if t.line.dash] == ["Median"]
 
 
 # -- Y-axis range --
