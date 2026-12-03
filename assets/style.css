@@ -604,23 +604,17 @@ select:focus {
     }
 }
 
-/* Phone: scorecard tables scroll sideways instead of breaking words. */
+/* Phone: tables scroll sideways instead of breaking words. */
 @media (max-width: 768px) {
-  #sc-retailer-table,
-  #sc-product-line-table,
-  #sc-exceptions-list {
+  #tab-content div:has(> table) {
     overflow-x: auto;
   }
 
-  #sc-retailer-table table,
-  #sc-product-line-table table,
-  #sc-exceptions-list table {
+  #tab-content table {
     min-width: 560px;
   }
 
-  #sc-exceptions-list td,
-  #sc-retailer-table td,
-  #sc-product-line-table td {
+  #tab-content td {
     word-break: normal;
     overflow-wrap: normal;
   }
