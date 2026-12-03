@@ -10,7 +10,7 @@ Of the stores that could carry an item, how many actually do — and is that num
 - **Weighted distribution (ACV%)** — % of all-commodity volume flowing through carrying stores
 - **TDP (Total Distribution Points)** — sum of ACV% across items; captures breadth and depth
 - **Authorized vs scanning gap** — the delta between "retailer says yes" and "the shelf says yes"
-- **Slow-leak detection**: any item that lost more than 10 points of unweighted distribution from its peak quarter
+- **Slow-leak detection**: any item that whose share of authorized stores scanning fell more than 10 points from its peak quarter
 
 Four views: Door Count (current state), Trends (ACV%/TDP trajectory), Exceptions (authorized-but-not-scanning), Scorecard (one-page PDF summary).
 
@@ -24,7 +24,7 @@ Built on the Cinderhaven synthetic dataset — a ~$25M specialty food brand, 50 
 
 ## Data contract
 
-Read live from the main Cinderhaven database with a read-only login: `raw.stores`, `raw.distribution_log`, `raw.scan_data`, `raw.product_master`. These are the tables Void Finder reads. The app refuses to start if the database is unreachable or a table is empty.
+Read live from the main Cinderhaven database over a read-only connection (shared `retail_velocity_decision_tool` login, which cannot write these tables): `raw.stores`, `raw.distribution_log`, `raw.scan_data`, `raw.product_master`. These are the tables Void Finder reads. The app refuses to start if the database is unreachable or a table is empty.
 
 - **Gap:** an authorized item-store pair with no scan in the selected quarter. Void Finder's test is six silent weeks.
 - **Dollar value:** median weekly sales of the same item in comparable stores (same volume tier and region), the Void Finder rule.
@@ -43,7 +43,7 @@ python -m venv .venv
 pip install -e packages/cinderhaven-store-universe
 pip install -e packages/lailara-palette
 pip install -e ".[dev]"
-python wsgi.py                # needs DATABASE_URL (read-only login)
+python wsgi.py                # needs DATABASE_URL
 ```
 
 Open http://localhost:8050

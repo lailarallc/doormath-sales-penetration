@@ -12,6 +12,7 @@ from app.charts import CHART_CONFIG, economist_layout
 from app.components import (
     chart_footnote,
     dark_callout_card,
+    rebuild_notice,
     term_disclosure,
     unfiltered_data_callout,
 )
@@ -133,9 +134,9 @@ def spec_flag(per_pair_week):
     if per_pair_week <= SPEC_WEEKLY_HIGH:
         return None
     return (
-        f"Read this dollar figure as high. It works out to ${per_pair_week:,.0f} per item per "
-        f"store per week, and the target for this brand is ${SPEC_WEEKLY_LOW} to "
-        f"${SPEC_WEEKLY_HIGH}. The dataset is due to be rebuilt to that target."
+        f"The average gap is valued at about ${per_pair_week:,.0f} a week against a design "
+        f"target of ${SPEC_WEEKLY_LOW} to ${SPEC_WEEKLY_HIGH}, so the dollars are probably "
+        "too high."
     )
 
 
@@ -615,6 +616,7 @@ def layout():
                             "margin": "6px 0 0 0",
                         },
                     ),
+                    rebuild_notice(),
                     html.Div(
                         [
                             term_disclosure("scanning", inline=True),

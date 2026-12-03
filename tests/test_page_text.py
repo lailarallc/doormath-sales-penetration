@@ -64,3 +64,25 @@ def test_acv_footnote_says_tier_weighted():
     assert "weighted by store volume tier" in text
     assert "not true all-commodity volume" in text
     assert "all-commodity-volume-weighted" not in text
+
+
+def test_rebuild_notice_is_under_both_headlines():
+    from app.components import REBUILD_NOTICE
+    from app.views import door_count, scorecard
+
+    for view in (door_count, scorecard):
+        text = str(view.layout())
+        assert REBUILD_NOTICE in text
+        assert text.index("hero-number") < text.index(REBUILD_NOTICE)
+
+
+def test_slow_leak_section_says_none_found(monkeypatch):
+    import json
+
+    from app.filters import DEFAULT_FILTER_STATE
+    from app.views import trends
+
+    monkeypatch.setattr(trends, "_compute_slow_leak_annotations", lambda *a: [])
+    *_, children = trends._update_trends_charts(json.dumps(DEFAULT_FILTER_STATE), "trends")
+    text = str(children)
+    assert "Slow-Leak Watch" in text and "None found in this period." in text

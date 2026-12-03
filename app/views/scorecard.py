@@ -22,6 +22,7 @@ from app.calculations import (
 )
 from app.components import (
     error_banner,
+    rebuild_notice,
     stat_card,
     stat_card_row,
     td_style,
@@ -471,6 +472,7 @@ def layout():
                             "fontWeight": "600",
                         },
                     ),
+                    rebuild_notice(),
                 ],
                 style={
                     "textAlign": "center",

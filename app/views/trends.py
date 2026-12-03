@@ -26,6 +26,7 @@ from app.constants import (
     CATEGORICAL_6,
     FONT_SANS,
     GRIDLINE,
+    INK,
     REFERENCE,
     TEAL_SEQUENTIAL,
     TEXT_SECONDARY,
@@ -131,18 +132,20 @@ def _compute_slow_leak_annotations(filters, quarters):
 # -- Chart builders --
 
 
-def _add_endline_labels(fig, labels, min_gap_pct=2.5):
-    """Add right-edge annotations for each series, dodging overlaps.
+def _add_endline_labels(fig, labels, y_range):
+    """Add right-edge annotations for each series, spaced apart and kept inside y_range.
 
     labels: list of dicts with keys 'y', 'name', 'color', 'value_str'.
-    min_gap_pct: minimum vertical gap as percentage of y-range span.
     """
     if not labels:
         return
+    gap = (y_range[1] - y_range[0]) * 0.055
     labels.sort(key=lambda lb: lb["y"])
     for i in range(1, len(labels)):
-        if labels[i]["y"] - labels[i - 1]["y"] < min_gap_pct:
-            labels[i]["y"] = labels[i - 1]["y"] + min_gap_pct
+        labels[i]["y"] = max(labels[i]["y"], labels[i - 1]["y"] + gap)
+    overflow = max(0, labels[-1]["y"] - y_range[1])
+    for lb in labels:
+        lb["y"] -= overflow
     for lb in labels:
         fig.add_annotation(
             x=1.0,
@@ -281,14 +284,14 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
                 x=0,
                 font=dict(family=FONT_SANS, size=12),
                 entrywidthmode="fraction",
-                entrywidth=0.14,
+                entrywidth=0.24,
             ),
-            margin=dict(r=160, t=100),
-            height=500,
+            margin=dict(r=180, t=100, b=90),
+            height=540,
         )
     )
 
-    _add_endline_labels(fig, endline)
+    _add_endline_labels(fig, endline, y_range)
 
     return fig
 
@@ -390,14 +393,14 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
                 x=0,
                 font=dict(family=FONT_SANS, size=12),
                 entrywidthmode="fraction",
-                entrywidth=0.14,
+                entrywidth=0.24,
             ),
-            margin=dict(r=160, t=100),
-            height=500,
+            margin=dict(r=180, t=100, b=90),
+            height=540,
         )
     )
 
-    _add_endline_labels(fig, endline, min_gap_pct=1.5)
+    _add_endline_labels(fig, endline, y_range)
 
     return fig
 
@@ -417,8 +420,8 @@ def layout():
                 **{"aria-label": "ACV percent trend by retailer over time"},
             ),
             chart_footnote(
-                "Source: Cinderhaven synthetic POS scan data. ACV% here is weighted by store volume "
-                "tier (high = 3, medium = 2, low = 1) across authorized item-store pairs, by "
+                "Source: Cinderhaven synthetic POS scan data. ACV% here is weighted by store "
+                "volume tier (high = 3, medium = 2, low = 1) across authorized item-store pairs, by "
                 "quarter. It is not true all-commodity volume. "
                 "Dashed line is the cross-retailer median. Y-axis starts at 0."
             ),
@@ -447,6 +450,27 @@ def layout():
     )
 
 
+def _slow_leak_heading():
+    return html.H3(
+        "Slow-Leak Watch",
+        style={
+            "fontFamily": FONT_SANS,
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "color": TEXT_SECONDARY,
+            "textTransform": "uppercase",
+            "letterSpacing": "0.04em",
+            "margin": "24px 0 0 0",
+        },
+    )
+
+
+def _slow_leak_note(text):
+    return html.P(
+        text, style={"fontFamily": FONT_SANS, "fontSize": "16px", "color": INK, "margin": "8px 0"}
+    )
+
+
 # -- Callbacks --
 
 
@@ -470,7 +494,10 @@ def _update_trends_charts(filter_json, active_tab):
     if not quarters or not filters.get("retailers"):
         empty = go.Figure()
         empty.update_layout(**economist_layout())
-        return empty, empty, []
+        return empty, empty, [
+            _slow_leak_heading(),
+            _slow_leak_note("Select at least one retailer and quarter to check."),
+        ]
 
     # Compute per-retailer metrics across quarters
     acv_data = _compute_acv_by_retailer(filters, quarters)
@@ -485,21 +512,8 @@ def _update_trends_charts(filter_json, active_tab):
     unfiltered = unfiltered_data_callout(filters)
     if unfiltered:
         leak_children.append(unfiltered)
+    leak_children.append(_slow_leak_heading())
     if leak_cards:
-        leak_children.append(
-            html.H3(
-                "Slow-Leak Watch",
-                style={
-                    "fontFamily": FONT_SANS,
-                    "fontSize": "14px",
-                    "fontWeight": "600",
-                    "color": TEXT_SECONDARY,
-                    "textTransform": "uppercase",
-                    "letterSpacing": "0.04em",
-                    "margin": "24px 0 0 0",
-                },
-            )
-        )
         clickable_cards = []
         for c in leak_cards:
             card = stat_card(c["value"], c["label"])
@@ -509,9 +523,9 @@ def _update_trends_charts(filter_json, active_tab):
         leak_children.append(stat_card_row(clickable_cards))
     else:
         leak_children.append(
-            chart_footnote(
-                "Slow-Leak Watch: no item lost more than 10 points of penetration "
-                "in the selected quarters."
+            _slow_leak_note(
+                "None found in this period. No item fell more than 10 points from its "
+                "best quarter."
             )
         )
 

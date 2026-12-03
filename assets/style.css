@@ -603,3 +603,37 @@ select:focus {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Phone: scorecard tables scroll sideways instead of breaking words. */
+@media (max-width: 768px) {
+  #sc-retailer-table,
+  #sc-product-line-table,
+  #sc-exceptions-list {
+    overflow-x: auto;
+  }
+
+  #sc-retailer-table table,
+  #sc-product-line-table table,
+  #sc-exceptions-list table {
+    min-width: 560px;
+  }
+
+  #sc-exceptions-list td,
+  #sc-retailer-table td,
+  #sc-product-line-table td {
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+}
+
+/* Phone: trend charts keep a readable width and scroll sideways. */
+@media (max-width: 768px) {
+  div:has(> .dash-graph) {
+    overflow-x: auto;
+  }
+
+  #tr-acv-chart,
+  #tr-tdp-chart {
+    min-width: 940px;
+  }
+}

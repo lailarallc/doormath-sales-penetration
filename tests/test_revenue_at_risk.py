@@ -118,5 +118,6 @@ def test_pdf_prints_figure_method_and_flag():
     html = render_scorecard_html({**data, "revenue_flag": spec_flag(103)})
     assert data["revenue_at_risk"] in html
     assert "comparable scanning stores" in html
-    assert "Read this dollar figure as high" in html
+    assert "about $103 a week against a design target of $23 to $30" in html
+    assert "due in early 2027" in html
     assert html.index("Product Line Summary") < html.index(data["revenue_at_risk"])

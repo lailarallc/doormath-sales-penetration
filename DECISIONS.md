@@ -20,6 +20,11 @@ silent weeks" is gone.
 **Slow leaks come from the data** (more than 10 points off peak). The six planted ones were
 in the old package; choosing A gave them up.
 
+**Owner, same day: publish with the caveats, reuse the `retail_velocity_decision_tool` login.**
+Real data gives 124 gaps in 9,176 pairs (1.35%, spec 6%) at about $104 a week (spec $23 to
+$30). The page says so under the headline and beside the dollars, and shows "None found in
+this period" for slow leaks. No new login; the script that made one is deleted.
+
 ## 2026-07-29 — Font integrity and the cross-repo sweep
 
 **Detect by weight, verify by hash, never detect by hash.**

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
 
+from app.components import REBUILD_NOTICE
 from app.constants import (
     CANVAS,
     CHICAGO_20,
@@ -60,6 +61,7 @@ def _template_context(data):
     """
     return {
         **data,
+        "rebuild_notice": REBUILD_NOTICE,
         "colors": {
             "canvas": CANVAS,
             "ink": INK,

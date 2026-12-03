@@ -208,6 +208,28 @@ def dark_callout_card(title, subtitle=None, rows=None):
     )
 
 
+REBUILD_NOTICE = (
+    "This synthetic dataset has fewer gaps than a real brand would. "
+    "A rebuild of the data, due in early 2027, will change these figures."
+)
+
+
+def rebuild_notice():
+    """The dataset caveat, shown under every headline percentage."""
+    return html.P(
+        REBUILD_NOTICE,
+        className="rebuild-notice",
+        style={
+            "fontFamily": FONT_SANS,
+            "fontSize": "15px",
+            "color": INK,
+            "lineHeight": "1.5",
+            "maxWidth": "660px",
+            "margin": "12px auto 0",
+        },
+    )
+
+
 def stat_card(value, label):
     """Big-number stat card — large metric with context label beneath."""
     return html.Div(
