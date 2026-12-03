@@ -32,7 +32,17 @@ try {
 catch { Write-Host $_.Exception.Message }
 finally {
     Remove-Item Env:ALLOW_PROD_DB -ErrorAction SilentlyContinue
-    if ($proxy -and -not $proxy.HasExited) { Stop-Process -Id $proxy.Id -Force }
-    Write-Host "Fly proxy closed."
+    # flyctl can hand the port to a child process, so stop the process that holds the port too.
+    # The port was free when this script started; only a flyctl process is ever stopped.
+    $ids = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
+    foreach ($id in $ids) {
+        $owner = Get-Process -Id $id -ErrorAction SilentlyContinue
+        if ($owner -and $owner.ProcessName -eq 'flyctl') { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+    }
+    if ($proxy -and -not $proxy.HasExited) { Stop-Process -Id $proxy.Id -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 1
+    if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+        Write-Host "The Fly proxy is STILL OPEN on port $port."
+    } else { Write-Host "Fly proxy closed." }
 }
 exit $code
