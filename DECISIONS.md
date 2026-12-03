@@ -25,6 +25,17 @@ Real data gives 124 gaps in 9,176 pairs (1.35%, spec 6%) at about $104 a week (s
 $30). The page says so under the headline and beside the dollars, and shows "None found in
 this period" for slow leaks. No new login; the script that made one is deleted.
 
+## 2026-12-03 — Owner's page review
+
+**The login is accepted.** It cannot write the four tables the app reads. It can write one
+table owned by the velocity tool, which already uses it live. Owner knows and accepts this.
+
+**Trend lines carry end labels only.** This replaces the per-point label rule on the Trends
+tab, because all retailers sit between 97% and 100% and the labels overlapped.
+
+**The gap chart plots the gap, not scanning plus gap.** Owner's choice. The
+product line chart does the same, for the end quarter, in one color.
+
 ## 2026-07-29 — Font integrity and the cross-repo sweep
 
 **Detect by weight, verify by hash, never detect by hash.**

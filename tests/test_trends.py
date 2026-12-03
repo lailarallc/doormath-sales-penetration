@@ -116,12 +116,11 @@ def test_tdp_chart_values_are_positive():
             assert y_val >= 0, f"TDP value {y_val} should not be negative"
 
 
-# -- Per-point text labels --
+# -- End-of-line labels --
 
 
-def test_acv_chart_every_point_has_a_text_label():
-    """Every trace on the ACV% chart (median + each retailer) labels every point,
-    not just the endpoint."""
+def test_acv_chart_labels_line_ends_only():
+    """Every trace on the ACV% chart is unlabeled per point; each retailer has one end label."""
     from app.calculations import quarters_in_range
     from app.views.trends import _build_acv_chart, _compute_acv_by_retailer
 
@@ -130,15 +129,15 @@ def test_acv_chart_every_point_has_a_text_label():
     fig = _build_acv_chart(acv_data, quarters)
 
     for trace in fig.data:
-        assert "text" in trace.mode, f"{trace.name} mode {trace.mode} does not render text"
-        assert trace.text is not None
-        assert len(trace.text) == len(quarters)
-        assert all(t for t in trace.text), f"{trace.name} has an empty label somewhere"
+        assert "text" not in trace.mode
+    ys = sorted(a.y for a in fig.layout.annotations)
+    assert len(ys) == len(fig.data)  # every retailer plus the median
+    lo, hi = fig.layout.yaxis.range
+    assert all(b - a >= (hi - lo) * 0.05 for a, b in zip(ys, ys[1:]))
 
 
-def test_tdp_chart_every_point_has_a_text_label():
-    """Every trace on the TDP chart (median + each retailer) labels every point,
-    not just the endpoint."""
+def test_tdp_chart_labels_line_ends_only():
+    """Every trace on the TDP chart is unlabeled per point; each retailer has one end label."""
     from app.calculations import quarters_in_range
     from app.views.trends import _build_tdp_chart, _compute_tdp_by_retailer
 
@@ -147,10 +146,11 @@ def test_tdp_chart_every_point_has_a_text_label():
     fig = _build_tdp_chart(tdp_data, quarters)
 
     for trace in fig.data:
-        assert "text" in trace.mode, f"{trace.name} mode {trace.mode} does not render text"
-        assert trace.text is not None
-        assert len(trace.text) == len(quarters)
-        assert all(t for t in trace.text), f"{trace.name} has an empty label somewhere"
+        assert "text" not in trace.mode
+    ys = sorted(a.y for a in fig.layout.annotations)
+    assert len(ys) == len(fig.data)  # every retailer plus the median
+    lo, hi = fig.layout.yaxis.range
+    assert all(b - a >= (hi - lo) * 0.05 for a, b in zip(ys, ys[1:]))
 
 
 # -- Y-axis range --

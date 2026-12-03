@@ -205,18 +205,16 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
         go.Scatter(
             x=quarters,
             y=median_pcts,
-            mode="lines+text",
+            mode="lines",
             name="Median",
             line=dict(color=REFERENCE, dash="dash", width=2),
             showlegend=True,
             hovertemplate="Median: %{y:.1f}%<extra></extra>",
             text=[f"{v:.1f}%" for v in median_pcts],
-            textposition="bottom center",
-            textfont=dict(family=FONT_SANS, size=9, color=REFERENCE),
         )
     )
 
-    for idx, ret_id in enumerate(sorted(acv_data.keys())):
+    for ret_id in sorted(acv_data.keys()):
         color = RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0])
         dash = RETAILER_LINE_STYLES.get(ret_id, "solid")
         symbol = RETAILER_MARKERS.get(ret_id, "circle")
@@ -233,15 +231,13 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
             go.Scatter(
                 x=quarters,
                 y=pct_values,
-                mode="lines+markers+text",
+                mode="lines+markers",
                 name=name,
                 line=dict(color=color, width=2.5, dash=dash),
                 marker=dict(color=color, size=8, symbol=symbol),
                 opacity=opacity,
                 customdata=[ret_id] * len(quarters),
                 text=[f"{v:.1f}%" for v in pct_values],
-                textposition="top center" if idx % 2 == 0 else "bottom center",
-                textfont=dict(family=FONT_SANS, size=10, color=color),
             )
         )
 
@@ -250,7 +246,14 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
     y_range = _auto_y_range(all_pct_values, suffix_pct=True, start_at_zero=True)
 
     # End-of-line labels for each retailer
-    endline = []
+    endline = [
+        {
+            "y": median_pcts[-1],
+            "name": "Median",
+            "color": TEXT_SECONDARY,
+            "value_str": f"{median_pcts[-1]:.1f}%",
+        }
+    ]
     for ret_id in sorted(acv_data.keys()):
         final_val = acv_data[ret_id].get(quarters[-1], 0.0) * 100
         endline.append(
@@ -264,10 +267,13 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
 
     fig.update_layout(
         **economist_layout(
-            title=dict(text="ACV% by Retailer"),
+            # Two-line ticks, so the quarters fit a phone side by side.
             xaxis=dict(
                 showgrid=False,
                 title=None,
+                tickmode="array",
+                tickvals=quarters,
+                ticktext=[q.replace(" ", "<br>") for q in quarters],
             ),
             yaxis=dict(
                 showgrid=True,
@@ -276,18 +282,9 @@ def _build_acv_chart(acv_data, quarters, selected_point=None):
                 range=y_range,
                 title=None,
             ),
-            legend=dict(
-                orientation="h",
-                yanchor="top",
-                y=-0.15,
-                xanchor="left",
-                x=0,
-                font=dict(family=FONT_SANS, size=12),
-                entrywidthmode="fraction",
-                entrywidth=0.24,
-            ),
-            margin=dict(r=180, t=100, b=90),
-            height=540,
+            showlegend=False,
+            margin=dict(l=40, r=170, t=20, b=50),
+            height=400,
         )
     )
 
@@ -318,18 +315,16 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
         go.Scatter(
             x=quarters,
             y=median_vals,
-            mode="lines+text",
+            mode="lines",
             name="Median",
             line=dict(color=REFERENCE, dash="dash", width=2),
             showlegend=True,
             hovertemplate="Median: %{y:.1f} pts<extra></extra>",
             text=[f"{v:.1f}" for v in median_vals],
-            textposition="bottom center",
-            textfont=dict(family=FONT_SANS, size=9, color=REFERENCE),
         )
     )
 
-    for idx, ret_id in enumerate(sorted(tdp_data.keys())):
+    for ret_id in sorted(tdp_data.keys()):
         color = RETAILER_COLORS.get(ret_id, TEAL_SEQUENTIAL[0])
         dash = RETAILER_LINE_STYLES.get(ret_id, "solid")
         symbol = RETAILER_MARKERS.get(ret_id, "circle")
@@ -345,22 +340,27 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
             go.Scatter(
                 x=quarters,
                 y=[round(v, 1) for v in true_values],
-                mode="lines+markers+text",
+                mode="lines+markers",
                 name=name,
                 line=dict(color=color, width=2.5, dash=dash),
                 marker=dict(color=color, size=8, symbol=symbol),
                 opacity=opacity,
                 customdata=[ret_id] * len(quarters),
                 text=[f"{v:.1f}" for v in true_values],
-                textposition="top center" if idx % 2 == 0 else "bottom center",
-                textfont=dict(family=FONT_SANS, size=10, color=color),
                 hovertemplate="%{x}<br>TDP: %{text}<extra>%{fullData.name}</extra>",
             )
         )
 
     y_range = _auto_y_range(all_values)
 
-    endline = []
+    endline = [
+        {
+            "y": median_vals[-1],
+            "name": "Median",
+            "color": TEXT_SECONDARY,
+            "value_str": f"{median_vals[-1]:.1f}",
+        }
+    ]
     for ret_id in sorted(tdp_data.keys()):
         true_final = tdp_data[ret_id].get(quarters[-1], 0.0)
         endline.append(
@@ -374,10 +374,13 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
 
     fig.update_layout(
         **economist_layout(
-            title=dict(text="TDP by Retailer"),
+            # Two-line ticks, so the quarters fit a phone side by side.
             xaxis=dict(
                 showgrid=False,
                 title=None,
+                tickmode="array",
+                tickvals=quarters,
+                ticktext=[q.replace(" ", "<br>") for q in quarters],
             ),
             yaxis=dict(
                 showgrid=True,
@@ -385,18 +388,9 @@ def _build_tdp_chart(tdp_data, quarters, selected_point=None):
                 title=None,
                 range=y_range,
             ),
-            legend=dict(
-                orientation="h",
-                yanchor="top",
-                y=-0.15,
-                xanchor="left",
-                x=0,
-                font=dict(family=FONT_SANS, size=12),
-                entrywidthmode="fraction",
-                entrywidth=0.24,
-            ),
-            margin=dict(r=180, t=100, b=90),
-            height=540,
+            showlegend=False,
+            margin=dict(l=40, r=170, t=20, b=50),
+            height=400,
         )
     )
 
@@ -412,6 +406,9 @@ def layout():
     """Return the Trends view component tree."""
     return html.Div(
         [
+            html.H2(
+                "ACV% by Retailer", className="ll-section-title", style={"color": INK}
+            ),
             html.Div(
                 dcc.Graph(
                     id="tr-acv-chart",
@@ -426,12 +423,16 @@ def layout():
                 "Dashed line is the cross-retailer median. Y-axis starts at 0."
             ),
             term_disclosure("acv", inline=True),
+            html.H2(
+                "TDP by Retailer",
+                className="ll-section-title",
+                style={"color": INK, "marginTop": "56px"},
+            ),
             html.Div(
                 dcc.Graph(
                     id="tr-tdp-chart",
                     config=CHART_CONFIG,
                 ),
-                style={"marginTop": "56px"},
                 **{"aria-label": "TDP trend by retailer over time"},
             ),
             chart_footnote(

@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from dash import Input, Output, State, callback, dcc, html, no_update
 
-from app.calculations import filter_auth, gap_value, prior_quarter, quarters_in_range
+from app.calculations import filter_auth, gap_value, prior_quarter
 from app.charts import CHART_CONFIG, economist_layout
 from app.components import (
     chart_footnote,
@@ -18,7 +18,6 @@ from app.components import (
     unfiltered_data_callout,
 )
 from app.constants import (
-    CATEGORICAL_6,
     FONT_SANS,
     GAP_BAR,
     GRIDLINE,
@@ -102,24 +101,19 @@ def _compute_retailer_bars(auth, quarters):
 
 
 def _compute_product_line_bars(auth, quarters):
-    """Compute per-product-line scanning pairs broken down by retailer."""
-    sq = _carrying_scans(auth, quarters)
-    if sq.empty:
-        return {}
-
-    scanning = (
-        sq.groupby(["product_line", "retailer_name"])
-        .apply(lambda g: len(g[["sku_id", "store_id"]].drop_duplicates()), include_groups=False)
-        .reset_index(name="scanning_pairs")
-    )
-
-    result = {}
-    for _, row in scanning.iterrows():
-        pl_name = PL_NAMES.get(row["product_line"], row["product_line"])
-        if pl_name not in result:
-            result[pl_name] = {}
-        result[pl_name][row["retailer_name"]] = int(row["scanning_pairs"])
-    return result
+    """Compute per-product-line authorized vs scanning pair counts."""
+    keys = ["sku_id", "store_id"]
+    scanning = _carrying_scans(auth, quarters)[keys].drop_duplicates()
+    pairs = auth[["product_line", *keys]].drop_duplicates()
+    pairs = pairs.merge(scanning, on=keys, how="left", indicator=True)
+    return [
+        {
+            "product_line": PL_NAMES.get(pl, pl),
+            "authorized_pairs": len(g),
+            "scanning_pairs": int((g["_merge"] == "both").sum()),
+        }
+        for pl, g in pairs.groupby("product_line", observed=True)
+    ]
 
 
 # The realism spec's target for sales per item per store per week (registry A7.03).
@@ -358,26 +352,26 @@ def _compute_click_detail(auth, quarters, retailer_name):
 # ── Chart builders ──
 
 
-def _build_retailer_chart(bar_data, selected_retailer=None):
-    """Horizontal bars of pairs not scanning per retailer, largest gap on top.
+def _build_gap_chart(bar_data, name_key, selected=None):
+    """Horizontal bars of pairs not scanning per retailer or product line, largest on top.
 
     Plots the gap itself: a scanning-plus-gap stack is nearly full for every
-    retailer, so it shows no difference between them.
+    bar, so it shows no difference between them.
     """
     rows = sorted(bar_data, key=lambda d: d["authorized_pairs"] - d["scanning_pairs"])
-    retailers = [d["retailer_name"] for d in rows]
+    names = [d[name_key] for d in rows]
     gaps = [d["authorized_pairs"] - d["scanning_pairs"] for d in rows]
 
     fig = go.Figure(
         go.Bar(
-            y=retailers,
+            y=names,
             x=gaps,
             orientation="h",
             marker=dict(
                 color=GAP_BAR,
                 opacity=[
-                    0.25 if selected_retailer and r != selected_retailer else 1.0
-                    for r in retailers
+                    0.25 if selected and n != selected else 1.0
+                    for n in names
                 ],
             ),
             text=[
@@ -408,71 +402,7 @@ def _build_retailer_chart(bar_data, selected_retailer=None):
             ),
             margin=dict(l=0, r=90, t=10, b=10),
             showlegend=False,
-            height=max(200, len(retailers) * 50 + 20),
-        )
-    )
-
-    return fig
-
-
-def _build_product_line_chart(pl_data):
-    """Build a grouped horizontal bar chart: scanning pairs by product line and retailer."""
-    if not pl_data:
-        return go.Figure()
-
-    product_lines = sorted(pl_data.keys())
-    all_retailers = set()
-    for ret_data in pl_data.values():
-        all_retailers.update(ret_data.keys())
-    all_retailers = sorted(all_retailers)
-
-    fig = go.Figure()
-
-    for i, retailer in enumerate(all_retailers):
-        color = CATEGORICAL_6[i % len(CATEGORICAL_6)]
-        values = [pl_data.get(pl, {}).get(retailer, 0) for pl in product_lines]
-        fig.add_trace(
-            go.Bar(
-                y=product_lines,
-                x=values,
-                name=retailer,
-                orientation="h",
-                marker=dict(color=color),
-                text=[fmt_number(v) if v > 0 else "" for v in values],
-                textposition="outside",
-                textfont=dict(family=FONT_SANS, size=11, color=INK),
-                cliponaxis=False,
-                constraintext="none",
-                hoverinfo="skip",
-            )
-        )
-
-    fig.update_layout(
-        **economist_layout(
-            barmode="group",
-            # Horizontal bars, so no grid on the value axis.
-            xaxis=dict(
-                showgrid=False,
-                title=None,
-            ),
-            yaxis=dict(
-                showgrid=False,
-                tickfont=dict(family=FONT_SANS, size=13, color=INK),
-                automargin=True,
-            ),
-            margin=dict(l=0, r=50, t=10, b=60),
-            legend=dict(
-                orientation="h",
-                yanchor="top",
-                y=-0.10,
-                xanchor="left",
-                x=0,
-                font=dict(family=FONT_SANS, size=12),
-                # Pixels, not a fraction: the legend wraps to fit a phone.
-                entrywidthmode="pixels",
-                entrywidth=150,
-            ),
-            height=max(420, len(product_lines) * 120 + 160),
+            height=max(200, len(names) * 50 + 20),
         )
     )
 
@@ -555,7 +485,9 @@ def layout():
                     html.Div(
                         [
                             term_disclosure("scanning", inline=True, label="What scanning means"),
-                            term_disclosure("authorized", inline=True, label="What authorized means"),
+                            term_disclosure(
+                                "authorized", inline=True, label="What authorized means"
+                            ),
                         ],
                         style={"marginTop": "12px"},
                     ),
@@ -566,7 +498,11 @@ def layout():
                     "marginBottom": "32px",
                 },
             ),
-            html.H2("Authorization-to-Scan Gap by Retailer", className="ll-section-title", style={"color": INK}),
+            html.H2(
+                "Authorization-to-Scan Gap by Retailer",
+                className="ll-section-title",
+                style={"color": INK},
+            ),
             html.P(
                 "Authorized pairs not scanning, with share of authorized",
                 style={
@@ -594,7 +530,7 @@ def layout():
             html.Div(id="dc-auth-gap-annotations"),
             _revenue_at_risk_block(),
             html.H2(
-                "Scanning Pairs by Product Line",
+                "Pairs Not Scanning by Product Line",
                 className="ll-section-title",
                 style={"color": INK, "marginTop": "56px"},
             ),
@@ -603,12 +539,12 @@ def layout():
                     id="dc-product-line-chart",
                     config=CHART_CONFIG,
                 ),
-                **{"aria-label": "Carrying doors by product line and retailer"},
+                **{"aria-label": "Authorized pairs not scanning, by product line"},
             ),
             chart_footnote(
-                "Source: Cinderhaven synthetic scan data. Counts reflect authorized "
-                "item-store pairs with at least one recorded scan across the selected "
-                "quarter range, grouped by product line and retailer."
+                "Source: Cinderhaven synthetic scan data. Gap = authorized pairs with no scan "
+                "in the selected end quarter. Percentages are the share of each product "
+                "line's authorized pairs."
             ),
             term_disclosure("door_count", inline=True),
             dcc.Store(id="dc-pinned-retailer", data=None),
@@ -637,9 +573,7 @@ def _update_door_count_view(filter_json, active_tab):
     filters = json.loads(filter_json) if filter_json else {}
 
     end_q = filters.get("end_quarter", "Q4 2025")
-    start_q = filters.get("start_quarter", "Q1 2025")
     prior_q = prior_quarter(end_q)
-    range_quarters = quarters_in_range(start_q, end_q)
 
     auth = _filter_auth_from_dict(filters)
 
@@ -691,11 +625,11 @@ def _update_door_count_view(filter_json, active_tab):
 
     # Retailer bar chart — end quarter only (must match hero + gap cards)
     bar_data = _compute_retailer_bars(auth, [end_q])
-    retailer_fig = _build_retailer_chart(bar_data)
+    retailer_fig = _build_gap_chart(bar_data, "retailer_name")
 
-    # Product line chart — full range
-    pl_data = _compute_product_line_bars(auth, range_quarters)
-    pl_fig = _build_product_line_chart(pl_data)
+    # Product line chart — end quarter, same test as the retailer chart
+    pl_data = _compute_product_line_bars(auth, [end_q])
+    pl_fig = _build_gap_chart(pl_data, "product_line")
 
     # Per-retailer gap cards — one per retailer, 3×2 grid
     gap_cards = _compute_retailer_gaps(auth, [end_q])
@@ -807,7 +741,7 @@ def _update_callout_and_dim(pinned_retailer, filter_json):
     bar_data = _compute_retailer_bars(auth, [end_q])
 
     if not pinned_retailer:
-        fig = _build_retailer_chart(bar_data, selected_retailer=None)
+        fig = _build_gap_chart(bar_data, "retailer_name")
         return [], fig
 
     detail = _compute_click_detail(auth, [end_q], pinned_retailer)
@@ -825,5 +759,5 @@ def _update_callout_and_dim(pinned_retailer, filter_json):
         ],
     )
 
-    fig = _build_retailer_chart(bar_data, selected_retailer=pinned_retailer)
+    fig = _build_gap_chart(bar_data, "retailer_name", selected=pinned_retailer)
     return card, fig

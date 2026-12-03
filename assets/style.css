@@ -234,6 +234,7 @@
 
     .filter-bar {
         flex-direction: column;
+        align-items: stretch;
         gap: var(--ll-space-sm);
     }
 
@@ -247,8 +248,18 @@
 
     .custom-tabs {
         overflow-x: auto;
+        overflow-y: hidden;
         white-space: nowrap;
-        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .custom-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .custom-tab {
+        flex: 0 0 auto;
+        margin-bottom: 0;
     }
 }
 
@@ -614,17 +625,5 @@ select:focus {
   #tab-content td {
     word-break: normal;
     overflow-wrap: normal;
-  }
-}
-
-/* Phone: trend charts keep a readable width and scroll sideways. */
-@media (max-width: 768px) {
-  div:has(> .dash-graph) {
-    overflow-x: auto;
-  }
-
-  #tr-acv-chart,
-  #tr-tdp-chart {
-    min-width: 940px;
   }
 }

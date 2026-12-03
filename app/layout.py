@@ -50,6 +50,8 @@ def _build_tabs():
     return dcc.Tabs(
         id="main-tabs",
         value="door-count",
+        # One row at every width; style.css makes it scroll sideways on phones.
+        mobile_breakpoint=0,
         children=[
             dcc.Tab(
                 label=label,

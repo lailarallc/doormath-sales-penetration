@@ -184,9 +184,12 @@ def test_prior_quarter():
 
 
 def test_product_line_chart_data():
-    """Product line chart data includes all 5 product lines under default filters."""
-    from app.calculations import quarters_in_range
-    from app.views.door_count import _compute_product_line_bars, _filter_auth_from_dict
+    """All 5 product lines are included and their gaps add up to the retailer gaps."""
+    from app.views.door_count import (
+        _compute_product_line_bars,
+        _compute_retailer_bars,
+        _filter_auth_from_dict,
+    )
 
     filters = {
         "retailers": [],
@@ -194,11 +197,15 @@ def test_product_line_chart_data():
         "sku": None,
     }
     auth = _filter_auth_from_dict(filters)
-    quarters = quarters_in_range("Q1 2025", "Q4 2025")
-    pl_data = _compute_product_line_bars(auth, quarters)
+    pl_data = _compute_product_line_bars(auth, ["Q4 2025"])
 
     # 5 product lines
     assert len(pl_data) == 5
+
+    def gap(rows):
+        return sum(r["authorized_pairs"] - r["scanning_pairs"] for r in rows)
+
+    assert gap(pl_data) == gap(_compute_retailer_bars(auth, ["Q4 2025"])) > 0
 
 
 def test_retailer_gap_cards_are_computed():

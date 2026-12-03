@@ -98,14 +98,14 @@ def test_synthetic_notice_sits_above_both_headline_numbers():
 
 
 def test_every_gap_bar_shows_count_and_percentage():
-    from app.views.door_count import _build_retailer_chart
+    from app.views.door_count import _build_gap_chart
 
     rows = [
         {"retailer_name": "A", "authorized_pairs": 200, "scanning_pairs": 195},
         {"retailer_name": "B", "authorized_pairs": 100, "scanning_pairs": 100},
         {"retailer_name": "C", "authorized_pairs": 400, "scanning_pairs": 350},
     ]
-    bar = _build_retailer_chart(rows).data[0]
+    bar = _build_gap_chart(rows, "retailer_name").data[0]
     assert list(bar.x) == [0, 5, 50]
     assert list(bar.text) == ["0 (0.0%)", "5 (2.5%)", "50 (12.5%)"]
 
