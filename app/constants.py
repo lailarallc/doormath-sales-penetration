@@ -133,7 +133,7 @@ def fmt_pct(value, decimals=1):
 def fmt_delta(value, decimals=1):
     """Format a percentage point delta with direction arrow."""
     arrow = "↑" if value > 0 else "↓" if value < 0 else "→"
-    return f"{arrow} {abs(value * 100):.{decimals}f} pp"
+    return f"{arrow} {abs(value * 100):.{decimals}f} points"
 
 
 def fmt_number(value):

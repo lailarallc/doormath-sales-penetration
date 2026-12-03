@@ -6,7 +6,7 @@ from dash import Input, Output, callback, dcc, html
 
 from app import lailara_frame
 from app.app import app
-from app.components import glossary_block
+from app.components import SYNTHETIC_NOTICE, glossary_block
 from app.constants import CHICAGO_20
 from app.filters import (
     DEFAULT_FILTER_STATE,
@@ -26,7 +26,7 @@ def _build_intro():
         [
             html.H1("Distribution Penetration Tracker", className="ll-section-title"),
             html.P(
-                "Synthetic data: Cinderhaven Provisions is a made-up brand, not a client.",
+                SYNTHETIC_NOTICE,
                 id="synthetic-notice",
                 className="synthetic-notice",
             ),

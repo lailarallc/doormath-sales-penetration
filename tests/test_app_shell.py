@@ -98,9 +98,9 @@ def test_format_helpers():
 
     assert fmt_pct(0.856) == "85.6%"
     assert fmt_pct(0.856, 0) == "86%"
-    assert fmt_delta(0.05) == "↑ 5.0 pp"
-    assert fmt_delta(-0.03) == "↓ 3.0 pp"
-    assert fmt_delta(0) == "→ 0.0 pp"
+    assert fmt_delta(0.05) == "↑ 5.0 points"
+    assert fmt_delta(-0.03) == "↓ 3.0 points"
+    assert fmt_delta(0) == "→ 0.0 points"
     assert fmt_number(1234567) == "1,234,567"
 
 

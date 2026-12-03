@@ -97,7 +97,7 @@ TERM_DEFINITIONS = {
 }
 
 
-def term_disclosure(term_key, inline=False):
+def term_disclosure(term_key, inline=False, label=None):
     """Click-to-expand caret disclosure for a term definition.
 
     Uses native <details>/<summary> — no JS needed.
@@ -107,7 +107,7 @@ def term_disclosure(term_key, inline=False):
     cls = "term-disclosure-inline" if inline else "term-disclosure"
     return html.Details(
         [
-            html.Summary(title, className="term-toggle"),
+            html.Summary(label or title, className="term-toggle"),
             html.P(definition, className="term-body"),
         ],
         className=cls,
@@ -204,6 +204,23 @@ def dark_callout_card(title, subtitle=None, rows=None):
             "padding": "20px 24px",
             "borderRadius": "2px",
             "marginTop": "16px",
+        },
+    )
+
+
+SYNTHETIC_NOTICE = "Synthetic data: Cinderhaven Provisions is a made-up brand, not a client."
+
+
+def synthetic_notice():
+    """The made-up-brand notice, shown directly above a headline percentage."""
+    return html.P(
+        SYNTHETIC_NOTICE,
+        className="synthetic-notice",
+        style={
+            "fontFamily": FONT_SANS,
+            "fontSize": "15px",
+            "color": INK,
+            "margin": "0 0 12px 0",
         },
     )
 

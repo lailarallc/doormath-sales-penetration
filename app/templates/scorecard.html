@@ -253,11 +253,11 @@
   <div class="hero-pct">{{ fmt_pct(hero_pct) }}</div>
   <div class="hero-subtext">of authorized item-store pairs currently scanning</div>
   {% if hero_delta > 0 %}
-  <div class="hero-trend trend-up">&uarr; {{ "%.1f"|format(hero_delta * 100) }} pp from prior quarter</div>
+  <div class="hero-trend trend-up">&uarr; {{ "%.1f"|format(hero_delta * 100) }} points from prior quarter</div>
   {% elif hero_delta < 0 %}
-  <div class="hero-trend trend-down">&darr; {{ "%.1f"|format((hero_delta * 100)|abs) }} pp from prior quarter</div>
+  <div class="hero-trend trend-down">&darr; {{ "%.1f"|format((hero_delta * 100)|abs) }} points from prior quarter</div>
   {% else %}
-  <div class="hero-trend trend-flat">&rarr; 0.0 pp from prior quarter</div>
+  <div class="hero-trend trend-flat">&rarr; 0.0 points from prior quarter</div>
   {% endif %}
   <div class="hero-subtext">{{ rebuild_notice }}</div>
 </div>
@@ -285,7 +285,7 @@
       <td class="right">{{ "%.1f"|format(row.tdp) }}</td>
       <td class="right {% if row.delta > 0 %}delta-up{% elif row.delta < 0 %}delta-down{% else %}delta-flat{% endif %}">
         {% if row.delta > 0 %}&uarr;{% elif row.delta < 0 %}&darr;{% else %}&rarr;{% endif %}
-        {{ "%.1f"|format((row.delta * 100)|abs) }} pp
+        {{ "%.1f"|format((row.delta * 100)|abs) }} points
       </td>
     </tr>
     {% endfor %}
@@ -313,7 +313,7 @@
       <td class="right">{{ fmt_pct(row.acv_pct) }}</td>
       <td class="right {% if row.delta > 0 %}delta-up{% elif row.delta < 0 %}delta-down{% else %}delta-flat{% endif %}">
         {% if row.delta > 0 %}&uarr;{% elif row.delta < 0 %}&darr;{% else %}&rarr;{% endif %}
-        {{ "%.1f"|format((row.delta * 100)|abs) }} pp
+        {{ "%.1f"|format((row.delta * 100)|abs) }} points
       </td>
     </tr>
     {% endfor %}

@@ -65,7 +65,6 @@
     gap: var(--ll-space-base);
     align-items: flex-end;
     padding: var(--ll-space-base) 0;
-    border-bottom: 1px solid var(--ll-london-85);
     margin-bottom: var(--ll-space-lg);
 }
 
@@ -539,9 +538,7 @@ select:focus {
 /* Glossary block — collapsible container with all terms */
 
 .glossary-block {
-    border-top: 1px solid var(--ll-london-85);
-    margin: 32px 0;
-    padding-top: 4px;
+    margin: 8px 0;
 }
 
 .glossary-toggle {

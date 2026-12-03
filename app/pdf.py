@@ -94,7 +94,7 @@ def generate_scorecard_pdf(data):
     Args:
         data: dict with keys:
             - hero_pct: float (0-1), the hero metric percentage
-            - hero_delta: float, pp change from prior quarter
+            - hero_delta: float, points change from prior quarter
             - retailer_rows: list of dicts with retailer summary data
             - product_line_rows: list of dicts with product line summary data
             - top_exceptions: list of dicts (top 10 exceptions)

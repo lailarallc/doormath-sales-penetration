@@ -23,6 +23,7 @@ from app.calculations import (
 from app.components import (
     error_banner,
     rebuild_notice,
+    synthetic_notice,
     stat_card,
     stat_card_row,
     td_style,
@@ -297,7 +298,7 @@ def _build_retailer_table(rows):
             TREND_UP if row["delta"] > 0 else TREND_DOWN if row["delta"] < 0 else TEXT_SECONDARY
         )
         delta_arrow = "↑" if row["delta"] > 0 else "↓" if row["delta"] < 0 else "→"
-        delta_text = f"{delta_arrow} {abs(row['delta']) * 100:.1f} pp"
+        delta_text = f"{delta_arrow} {abs(row['delta']) * 100:.1f} points"
 
         body_rows.append(
             html.Tr(
@@ -351,7 +352,7 @@ def _build_product_line_table(rows):
             TREND_UP if row["delta"] > 0 else TREND_DOWN if row["delta"] < 0 else TEXT_SECONDARY
         )
         delta_arrow = "↑" if row["delta"] > 0 else "↓" if row["delta"] < 0 else "→"
-        delta_text = f"{delta_arrow} {abs(row['delta']) * 100:.1f} pp"
+        delta_text = f"{delta_arrow} {abs(row['delta']) * 100:.1f} points"
 
         body_rows.append(
             html.Tr(
@@ -450,6 +451,7 @@ def layout():
             # Hero metric
             html.Div(
                 [
+                    synthetic_notice(),
                     html.Div(
                         id="sc-hero-pct",
                         className="ll-headline-number hero-number",
@@ -622,7 +624,7 @@ def _update_scorecard(filter_json, active_tab):
 
     delta = data["hero_delta"]
     if delta > 0:
-        trend_text = f"↑ {abs(delta) * 100:.1f} pp from prior quarter"
+        trend_text = f"↑ {abs(delta) * 100:.1f} points from prior quarter"
         trend_style = {
             "fontFamily": FONT_SANS,
             "fontSize": "16px",
@@ -630,7 +632,7 @@ def _update_scorecard(filter_json, active_tab):
             "color": TREND_UP,
         }
     elif delta < 0:
-        trend_text = f"↓ {abs(delta) * 100:.1f} pp from prior quarter"
+        trend_text = f"↓ {abs(delta) * 100:.1f} points from prior quarter"
         trend_style = {
             "fontFamily": FONT_SANS,
             "fontSize": "16px",
@@ -638,7 +640,7 @@ def _update_scorecard(filter_json, active_tab):
             "color": TREND_DOWN,
         }
     else:
-        trend_text = "→ 0.0 pp from prior quarter"
+        trend_text = "→ 0.0 points from prior quarter"
         trend_style = {
             "fontFamily": FONT_SANS,
             "fontSize": "16px",
@@ -663,7 +665,7 @@ def _update_scorecard(filter_json, active_tab):
             gap_pct = 1 - widest["penetration"]
             headline_cards.append(
                 stat_card(
-                    f"{gap_pct * 100:.0f}%",
+                    f"{gap_pct * 100:.1f}%",
                     f"widest gap: {widest['name']}. {fmt_number(gap)} pairs not scanning.",
                 )
             )

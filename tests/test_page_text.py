@@ -86,3 +86,39 @@ def test_slow_leak_section_says_none_found(monkeypatch):
     *_, children = trends._update_trends_charts(json.dumps(DEFAULT_FILTER_STATE), "trends")
     text = str(children)
     assert "Slow-Leak Watch" in text and "None found in this period." in text
+
+
+def test_synthetic_notice_sits_above_both_headline_numbers():
+    from app.components import SYNTHETIC_NOTICE
+    from app.views import door_count, scorecard
+
+    for view in (door_count, scorecard):
+        text = str(view.layout())
+        assert text.index(SYNTHETIC_NOTICE) < text.index("hero-number")
+
+
+def test_every_gap_bar_shows_count_and_percentage():
+    from app.views.door_count import _build_retailer_chart
+
+    rows = [
+        {"retailer_name": "A", "authorized_pairs": 200, "scanning_pairs": 195},
+        {"retailer_name": "B", "authorized_pairs": 100, "scanning_pairs": 100},
+        {"retailer_name": "C", "authorized_pairs": 400, "scanning_pairs": 350},
+    ]
+    bar = _build_retailer_chart(rows).data[0]
+    assert list(bar.x) == [0, 5, 50]
+    assert list(bar.text) == ["0 (0.0%)", "5 (2.5%)", "50 (12.5%)"]
+
+
+def test_changes_are_written_in_points():
+    assert not [(w, t) for w, t in _app_strings() if re.search(r"\bpp\b", t)]
+    html = (ROOT / "app/templates/scorecard.html").read_text(encoding="utf-8")
+    assert not re.search(r"\bpp\b", html)
+
+
+def test_hero_dollars_are_plain_text():
+    import inspect
+
+    from app.views import door_count
+
+    assert "html.B(" not in inspect.getsource(door_count)

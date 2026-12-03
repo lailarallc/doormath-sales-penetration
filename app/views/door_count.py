@@ -13,6 +13,7 @@ from app.components import (
     chart_footnote,
     dark_callout_card,
     rebuild_notice,
+    synthetic_notice,
     term_disclosure,
     unfiltered_data_callout,
 )
@@ -23,11 +24,9 @@ from app.constants import (
     GRIDLINE,
     INK,
     RED_42,
-    SCAN_BAR,
     TEXT_SECONDARY,
     TREND_DOWN,
     TREND_UP,
-    WHITE,
     fmt_number,
     fmt_pct,
 )
@@ -267,7 +266,7 @@ def _gap_card(data):
         # "by rate" and the percentage it reads as a contradiction.
         children.append(
             html.Span(
-                f"widest gap by rate: {data['gap_pct']:.0%}",
+                f"widest gap by rate: {data['gap_pct']:.1%}",
                 style={
                     "fontFamily": FONT_SANS,
                     "fontSize": "11px",
@@ -360,121 +359,56 @@ def _compute_click_detail(auth, quarters, retailer_name):
 
 
 def _build_retailer_chart(bar_data, selected_retailer=None):
-    """Build a stacked horizontal bar chart showing scanning pairs + gap per retailer.
+    """Horizontal bars of pairs not scanning per retailer, largest gap on top.
 
-    The scanning portion (teal) and gap portion (light grey) stack to show
-    total authorized.  Gap percentage is annotated to the right of each bar
-    so the authorization-to-scan gap is immediately visible.
+    Plots the gap itself: a scanning-plus-gap stack is nearly full for every
+    retailer, so it shows no difference between them.
     """
-    retailers = [d["retailer_name"] for d in bar_data]
-    scan_counts = [d["scanning_pairs"] for d in bar_data]
-    gap_counts = [d["authorized_pairs"] - d["scanning_pairs"] for d in bar_data]
-    gap_pcts = [1 - d["pct"] if d["pct"] > 0 else 1.0 for d in bar_data]
+    rows = sorted(bar_data, key=lambda d: d["authorized_pairs"] - d["scanning_pairs"])
+    retailers = [d["retailer_name"] for d in rows]
+    gaps = [d["authorized_pairs"] - d["scanning_pairs"] for d in rows]
 
-    scan_opacity = []
-    gap_opacity = []
-    for d in bar_data:
-        if selected_retailer and d["retailer_name"] != selected_retailer:
-            scan_opacity.append(0.25)
-            gap_opacity.append(0.15)
-        else:
-            scan_opacity.append(1.0)
-            gap_opacity.append(1.0)
-
-    fig = go.Figure()
-
-    fig.add_trace(
+    fig = go.Figure(
         go.Bar(
             y=retailers,
-            x=scan_counts,
-            name="Scanning",
+            x=gaps,
             orientation="h",
-            marker=dict(color=SCAN_BAR, opacity=scan_opacity),
-            text=[fmt_number(v) for v in scan_counts],
-            textposition="inside",
-            # Centre the label in its own segment.  Anchored to the segment end it
-            # overhangs the boundary by 1-3px and paints onto the gap bar, which
-            # reads as a clipped digit ("4,997" losing its 7).
-            insidetextanchor="middle",
-            constraintext="inside",
-            textfont=dict(family=FONT_SANS, size=12, color=WHITE, weight="bold"),
+            marker=dict(
+                color=GAP_BAR,
+                opacity=[
+                    0.25 if selected_retailer and r != selected_retailer else 1.0
+                    for r in retailers
+                ],
+            ),
+            text=[
+                f"{fmt_number(g)} ({fmt_pct(g / d['authorized_pairs'])})"
+                for g, d in zip(gaps, rows)
+            ],
+            textposition="outside",
+            textfont=dict(family=FONT_SANS, size=12, color=INK, weight="bold"),
+            # The right margin holds the longest label, so none is clipped or dropped.
+            cliponaxis=False,
+            constraintext="none",
             hoverinfo="skip",
         )
     )
-
-    max_total = max((d["authorized_pairs"] for d in bar_data), default=1)
-
-    fig.add_trace(
-        go.Bar(
-            y=retailers,
-            x=gap_counts,
-            name="Not scanning (gap)",
-            orientation="h",
-            marker=dict(color=GAP_BAR, opacity=gap_opacity),
-            hoverinfo="skip",
-        )
-    )
-
-    for i, (gap, gap_pct) in enumerate(zip(gap_counts, gap_pcts)):
-        if gap <= 0:
-            continue
-        label = f"{gap:,.0f} ({gap_pct:.0%} gap)"
-        total = scan_counts[i] + gap
-        if gap >= 0.15 * max_total:
-            fig.add_annotation(
-                x=scan_counts[i] + gap / 2,
-                y=retailers[i],
-                text=label,
-                showarrow=False,
-                font=dict(family=FONT_SANS, size=12, color=WHITE, weight="bold"),
-                xanchor="center",
-                yanchor="middle",
-            )
-        else:
-            # xshift, not leading spaces: the anchored text box starts ~13px left
-            # of the bar end, so a padded string still puts the first digit on the
-            # gap bar ("315" reading as "815").
-            fig.add_annotation(
-                x=total,
-                y=retailers[i],
-                text=label,
-                showarrow=False,
-                font=dict(family=FONT_SANS, size=12, color=TEXT_SECONDARY, weight="bold"),
-                xanchor="left",
-                xshift=18,
-                yanchor="middle",
-            )
 
     fig.update_layout(
         **economist_layout(
-            barmode="stack",
-            title=dict(text="Authorization-to-Scan Gap by Retailer"),
-            # No gridlines on the value axis: these are horizontal bars, so an
-            # x-axis grid paints vertically.  DS Chart System is explicit —
-            # horizontal only, no exception for bar orientation.  Every bar is
-            # labelled, so the grid was not carrying the values anyway.
             xaxis=dict(
                 showgrid=False,
                 title=None,
-                range=[0, max_total * 1.08],
+                showticklabels=False,
+                range=[0, max([*gaps, 1])],
             ),
             yaxis=dict(
                 showgrid=False,
                 tickfont=dict(family=FONT_SANS, size=13, color=INK),
                 automargin=True,
             ),
-            margin=dict(l=120, r=100, t=100, b=50),
-            legend=dict(
-                orientation="h",
-                yanchor="top",
-                y=-0.12,
-                xanchor="left",
-                x=0,
-                font=dict(family=FONT_SANS, size=12),
-                entrywidthmode="fraction",
-                entrywidth=0.3,
-            ),
-            height=max(320, len(retailers) * 55 + 120),
+            margin=dict(l=0, r=90, t=10, b=10),
+            showlegend=False,
+            height=max(200, len(retailers) * 50 + 20),
         )
     )
 
@@ -516,8 +450,7 @@ def _build_product_line_chart(pl_data):
     fig.update_layout(
         **economist_layout(
             barmode="group",
-            title=dict(text="Scanning Pairs by Product Line"),
-            # Horizontal bars — see the gap chart above.
+            # Horizontal bars, so no grid on the value axis.
             xaxis=dict(
                 showgrid=False,
                 title=None,
@@ -527,7 +460,7 @@ def _build_product_line_chart(pl_data):
                 tickfont=dict(family=FONT_SANS, size=13, color=INK),
                 automargin=True,
             ),
-            margin=dict(l=160, r=80, t=100, b=60),
+            margin=dict(l=0, r=50, t=10, b=60),
             legend=dict(
                 orientation="h",
                 yanchor="top",
@@ -535,8 +468,9 @@ def _build_product_line_chart(pl_data):
                 xanchor="left",
                 x=0,
                 font=dict(family=FONT_SANS, size=12),
-                entrywidthmode="fraction",
-                entrywidth=0.16,
+                # Pixels, not a fraction: the legend wraps to fit a phone.
+                entrywidthmode="pixels",
+                entrywidth=150,
             ),
             height=max(420, len(product_lines) * 120 + 160),
         )
@@ -584,6 +518,7 @@ def layout():
         [
             html.Div(
                 [
+                    synthetic_notice(),
                     html.Div(
                         id="dc-hero-pct",
                         className="ll-headline-number hero-number",
@@ -619,8 +554,8 @@ def layout():
                     rebuild_notice(),
                     html.Div(
                         [
-                            term_disclosure("scanning", inline=True),
-                            term_disclosure("authorized", inline=True),
+                            term_disclosure("scanning", inline=True, label="What scanning means"),
+                            term_disclosure("authorized", inline=True, label="What authorized means"),
                         ],
                         style={"marginTop": "12px"},
                     ),
@@ -631,28 +566,43 @@ def layout():
                     "marginBottom": "32px",
                 },
             ),
+            html.H2("Authorization-to-Scan Gap by Retailer", className="ll-section-title", style={"color": INK}),
+            html.P(
+                "Authorized pairs not scanning, with share of authorized",
+                style={
+                    "fontFamily": FONT_SANS,
+                    "fontSize": "14px",
+                    "color": TEXT_SECONDARY,
+                    "margin": "4px 0 8px 0",
+                },
+            ),
             html.Div(
                 dcc.Graph(
                     id="dc-retailer-chart",
                     config=CHART_CONFIG,
                 ),
-                **{"aria-label": "Authorized versus carrying doors by retailer"},
+                **{"aria-label": "Authorized pairs not scanning, by retailer"},
             ),
             chart_footnote(
                 "Source: Cinderhaven synthetic scan data. Scanning = authorized "
                 "item-store pairs with a recorded scan in the selected end quarter. "
-                "Gap = authorized pairs with no scan that quarter."
+                "Gap = authorized pairs with no scan that quarter. Percentages are the share of "
+                "each retailer's authorized pairs."
             ),
             term_disclosure("gap", inline=True),
             html.Div(id="dc-callout-area"),
             html.Div(id="dc-auth-gap-annotations"),
             _revenue_at_risk_block(),
+            html.H2(
+                "Scanning Pairs by Product Line",
+                className="ll-section-title",
+                style={"color": INK, "marginTop": "56px"},
+            ),
             html.Div(
                 dcc.Graph(
                     id="dc-product-line-chart",
                     config=CHART_CONFIG,
                 ),
-                style={"marginTop": "56px"},
                 **{"aria-label": "Carrying doors by product line and retailer"},
             ),
             chart_footnote(
@@ -712,7 +662,7 @@ def _update_door_count_view(filter_json, active_tab):
         )
         delta = current_pct - prior_pct
         if delta > 0:
-            trend_text = f"↑ {abs(delta) * 100:.1f} pp from prior quarter"
+            trend_text = f"↑ {abs(delta) * 100:.1f} points from prior quarter"
             trend_style = {
                 "fontFamily": FONT_SANS,
                 "fontSize": "16px",
@@ -720,7 +670,7 @@ def _update_door_count_view(filter_json, active_tab):
                 "color": TREND_UP,
             }
         elif delta < 0:
-            trend_text = f"↓ {abs(delta) * 100:.1f} pp from prior quarter"
+            trend_text = f"↓ {abs(delta) * 100:.1f} points from prior quarter"
             trend_style = {
                 "fontFamily": FONT_SANS,
                 "fontSize": "16px",
@@ -728,7 +678,7 @@ def _update_door_count_view(filter_json, active_tab):
                 "color": TREND_DOWN,
             }
         else:
-            trend_text = "→ 0.0 pp from prior quarter"
+            trend_text = "→ 0.0 points from prior quarter"
             trend_style = {
                 "fontFamily": FONT_SANS,
                 "fontSize": "16px",
@@ -793,7 +743,7 @@ def _update_revenue_at_risk(filter_json, active_tab):
 
     hero_risk = [
         f"{value['pairs']:,} authorized pairs not scanning: ",
-        html.B(f"{_fmt_usd_compact(value['annual'])} a year", style={"color": RED_42}),
+        f"{_fmt_usd_compact(value['annual'])} a year",
         " at comparable-store sales" + (" (reads high, see the note below)" if flag else ""),
     ]
     return _fmt_usd_compact(value["annual"]), method_text(value), flag or "", hero_risk
