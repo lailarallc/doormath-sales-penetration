@@ -229,6 +229,9 @@
     width: 1%;
   }
 
+  /* A row never splits across two pages. */
+  tr { break-inside: avoid; }
+
   /* Delta coloring */
   .delta-up { color: {{ colors.teal }}; }
   .delta-down { color: {{ colors.risk }}; }
