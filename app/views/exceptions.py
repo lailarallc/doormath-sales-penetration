@@ -11,6 +11,7 @@ from app.components import (
     dark_callout_card,
     stat_card,
     stat_card_row,
+    stack_on_phones,
     td_style,
     term_disclosure,
     th_style,
@@ -228,7 +229,7 @@ def _build_sku_summary(exception_rows):
         )
 
     body = html.Tbody(body_rows)
-    return html.Table(
+    return stack_on_phones(html.Table(
         [header, body],
         style={
             "width": "100%",
@@ -236,7 +237,7 @@ def _build_sku_summary(exception_rows):
             "fontFamily": FONT_SANS,
             "fontSize": "14px",
         },
-    )
+    ))
 
 
 # ── Layout ──

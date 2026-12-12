@@ -220,3 +220,32 @@ def _find_component_by_id(component, target_id):
             elif children is not None:
                 queue.append(children)
     return False
+
+# ── Phone stacking ──
+
+
+class TestTablesStackOnPhones:
+    def test_every_body_cell_carries_its_column_header(self):
+        """Each scorecard table is tagged for the phone stacking CSS, and every body
+        cell's data-label is its column header, so the stacked block names its values."""
+        from app.views.scorecard import (
+            _build_exceptions_list,
+            _build_product_line_table,
+            _build_retailer_table,
+        )
+
+        data = _get_scorecard_data()
+        tables = [
+            _build_retailer_table(data["retailer_rows"]),
+            _build_product_line_table(data["product_line_rows"]),
+            _build_exceptions_list(data["top_exceptions"]),
+        ]
+        for table in tables:
+            assert table.className == "dm-stack"
+            assert table.role == "table"
+            head, body = table.children
+            labels = [th.children for th in head.children.children]
+            assert body.children, "table has no rows to check"
+            for tr in body.children:
+                assert [getattr(td, "data-label") for td in tr.children] == labels
+                assert all(td.role == "cell" for td in tr.children)

@@ -26,6 +26,7 @@ from app.components import (
     synthetic_notice,
     stat_card,
     stat_card_row,
+    stack_on_phones,
     td_style,
     term_disclosure,
     th_style,
@@ -320,7 +321,7 @@ def _build_retailer_table(rows):
         )
 
     body = html.Tbody(body_rows)
-    return html.Table(
+    return stack_on_phones(html.Table(
         [header, body],
         style={
             "width": "100%",
@@ -328,7 +329,7 @@ def _build_retailer_table(rows):
             "fontFamily": FONT_SANS,
             "fontSize": "14px",
         },
-    )
+    ))
 
 
 def _build_product_line_table(rows):
@@ -373,7 +374,7 @@ def _build_product_line_table(rows):
         )
 
     body = html.Tbody(body_rows)
-    return html.Table(
+    return stack_on_phones(html.Table(
         [header, body],
         style={
             "width": "100%",
@@ -381,7 +382,7 @@ def _build_product_line_table(rows):
             "fontFamily": FONT_SANS,
             "fontSize": "14px",
         },
-    )
+    ))
 
 
 def _build_exceptions_list(exceptions):
@@ -430,7 +431,7 @@ def _build_exceptions_list(exceptions):
         )
 
     body = html.Tbody(body_rows)
-    return html.Table(
+    return stack_on_phones(html.Table(
         [header, body],
         style={
             "width": "100%",
@@ -438,7 +439,7 @@ def _build_exceptions_list(exceptions):
             "fontFamily": FONT_SANS,
             "fontSize": "14px",
         },
-    )
+    ))
 
 
 # ── Layout ──

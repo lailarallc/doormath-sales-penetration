@@ -349,6 +349,29 @@ def td_style(bg=WHITE, align="left", color=None):
     }
 
 
+def stack_on_phones(table):
+    """Tag an html.Table built as [Thead(Tr([Th...])), Tbody([Tr([Td...])...])] so it
+    stacks as labeled blocks at 640px and below (style.css, .dm-stack). Each body cell
+    gets its column header as data-label; table roles keep the screen-reader semantics
+    once the cells are no longer display: table-cell."""
+    head, body = table.children
+    head.role = "rowgroup"
+    head.children.role = "row"
+    labels = []
+    for th in head.children.children:
+        th.role = "columnheader"
+        labels.append(th.children)
+    body.role = "rowgroup"
+    for tr in body.children:
+        tr.role = "row"
+        for td, label in zip(tr.children, labels):
+            td.role = "cell"
+            setattr(td, "data-label", label)
+    table.role = "table"
+    table.className = "dm-stack"
+    return table
+
+
 def chart_footnote(text):
     """Muted italic footnote for below a chart — source/methodology note.
 
