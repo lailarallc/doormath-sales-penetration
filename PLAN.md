@@ -51,6 +51,32 @@ the early-2027 data rebuild.
 - [x] Accessibility pass + manual checklist
 - [x] README per Lailara template
 
+## Arc: Improvement pass 2026-12-11
+
+**Goal:** Improvement pass: lint clean again, the full test suite running in CI, doc fixes.
+
+**Why this arc, why now:** Scheduled review, overdue since 2026-10-23. Owner concerns (from
+HANDOFF and the 2026-09-23 audit): ruff regressed to errors in client-mode code; the full suite
+ran nowhere in CI; the deploy has no test gate; the README slow-leak typo.
+
+**Tasks:**
+- [x] Fix README "any item that whose share" typo
+- [x] `ruff check` clean (30 errors to 0) with no change to app or report output (AST-identical)
+- [x] Add `.github/workflows/tests.yml`: full pytest + `ruff check` on push and PR, no DB, no secrets
+- [x] Record the stale `*52` weeks-silent entry as superseded (DECISIONS)
+
+**Out of scope:**
+- Gating `fly-deploy.yml` on tests: production deploy path, owner's call (HANDOFF, Needs you)
+- Pinning ruff in CI: a dependency version change, owner's call
+- En dash in the client-mode report window label: owner ruling on whether the no-dash rule
+  covers that deliverable; a test asserts the dash
+- `ruff format` drift in `scripts/` (synced from the platform; fix there)
+- PDF rendering under CI (needs WeasyPrint system libraries); the Linux image covers it
+- Figure recheck after the early-2027 data rebuild (already in HANDOFF Next)
+
+**Definition of done:** `ruff check .` passes; the CI test command and the full suite give the
+same counts before and after; tests.yml parses; Improvement History entry added.
+
 ## Improvement History
 
 ### 2026-07-27 — Improvement pass
@@ -107,3 +133,15 @@ the early-2027 data rebuild.
 - **Top concerns:** The gitleaks pre-commit hook never runs (`core.hooksPath=scripts/git-hooks` holds only pre-push), and the Fly deploy workflow ships every push to main with no test or lint gate — the full suite runs nowhere in CI and ruff has regressed to 25 errors in client-mode code. HANDOFF.md and PLAN.md stop at 2026-07-29, missing ~20 commits (client mode, CI gates, frame v1.5.0), and the 2026-08-24 review was missed.
 - **Action taken:** Audit only — no fixes this session
 - **Next review:** 2026-10-23
+
+### 2026-12-11 — Improvement pass
+- **Trigger:** scheduled review (overdue since 2026-10-23), run unattended in the /improve batch
+- **What was reviewed:** workflow files, code (lint), tests and CI, dependencies, README, git
+  hygiene, secrets (gitleaks over history and tree: 0 findings), a hand data review of
+  `app/pairs.py` (no defect found), and a 6-reviewer ce-code-review of the branch (0 findings
+  above the confidence gate)
+- **What was fixed:** README typo; `ruff check` 30 errors to 0 (AST-identical output); full
+  pytest + ruff now run in CI (`tests.yml`); stale `*52` DECISIONS entry marked superseded
+- **Deferred:** deploy test gate, ruff pin, client-report en dash (all owner calls, HANDOFF
+  Needs you); `scripts/` format drift; PDF rendering in CI
+- **Next review:** 2027-01-08

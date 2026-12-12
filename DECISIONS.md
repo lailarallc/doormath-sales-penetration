@@ -1,5 +1,29 @@
 # Door Math — Decisions
 
+## 2026-12-11 — Improvement pass (unattended; safe defaults taken for the owner)
+
+**`client_mode.py` ignores E501 file-wide.** Its long lines sit inside the HTML/CSS report
+template; wrapping them changes the rendered report, and `# noqa` cannot sit inside a string.
+Reversible: move the template out and narrow the ignore if overlong code lines creep in.
+
+**Lint fixes must leave the program unchanged.** Checked by comparing the Python AST of every
+touched file against origin/main: identical except one sorted import in `scorecard.py`.
+
+**A new `tests.yml` runs the full suite and `ruff check`; it does not gate the deploy.** Safe
+default: `fly-deploy.yml` is a production path, so making it wait for tests is the owner's call.
+`ruff format --check` is not in CI because `scripts/` (synced from the platform) is not formatted
+and is not edited here.
+
+**ruff stays unpinned (`ruff>=0.4`).** Pinning is a dependency version change; owner's call.
+
+**The en dash in the client-mode report window label stays.** Whether the no-dash page-text rule
+covers the client deliverable is an owner ruling, and `tests/test_client_mode.py` asserts it.
+
+**The 2026-08-05 `*52` weeks-silent entry below is superseded.** The live read (2026-12-02)
+replaced that code: `app/views/exceptions.py` no longer does week-string arithmetic, and
+`app/pairs.py` counts silent weeks by position in the real week list. The trigger it describes
+can no longer fire.
+
 ## 2026-12-02 — Main Cinderhaven dataset (owner chose option A)
 
 **The app reads the main Cinderhaven database live, at start-up, with a read-only login.**

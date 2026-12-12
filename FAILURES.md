@@ -1,5 +1,16 @@
 # Door Math — Failures
 
+## 2026-12-11
+
+**A scripted find-and-replace missed text in `app/components.py`.** The script read the file
+with `newline=''` and searched for LF text, but the working copy is CRLF (`core.autocrlf=true`).
+The assertion caught it before any write. Fix: edit with the Edit tool, or normalise line
+endings in the search string.
+
+**Editable installs pointed outside this repo.** `cinderhaven_store_universe` resolved to
+another repo's checkout. Fix: set `PYTHONPATH` to this worktree's `packages/*` dirs (Windows
+paths) before running tests.
+
 ## 2026-12-03
 
 **A local preview kept running after its task was stopped.** TaskStop ended the wrapper, not

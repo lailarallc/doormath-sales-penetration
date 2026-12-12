@@ -5,6 +5,31 @@
 **Live on the main Cinderhaven dataset (2026-12-03, code commit c330f2c).** See the
 2026-12-03 entry below. Text under "July 2026 state" is history.
 
+## 2026-12-11 — /improve pass (unattended batch)
+
+**Branch:** `claude/improve-2026-12-11`, worktree
+`C:\Users\mssha\projects\published\doormath-sales-penetration-improve-2026-12-11`. Local
+commits only, not pushed or merged.
+
+**Did:** fixed the README typo (old Next #2); `ruff check` 30 errors to 0 with AST-identical
+code; added `.github/workflows/tests.yml` (full pytest + ruff, no DB, no secrets); marked the
+`*52` DECISIONS entry superseded; PLAN arc and history. gitleaks: 0 findings in 120 commits and
+the tree. ce-code-review: 0 findings above the gate.
+
+**Tests:** CI commands `pytest tests/test_demo_golden.py -q` 3 passed and
+`pytest tests/test_client_mode.py -q` 8 passed, before and after. Full suite 242 passed,
+5 skipped (WeasyPrint on Windows), before and after.
+
+**Needs you:**
+1. Gate `fly-deploy.yml` on `tests.yml` (today every push to main deploys untested).
+2. Pin ruff in CI or the dev extra (unpinned ruff can turn the lint step red).
+3. Client-mode report window label uses an en dash; does the no-dash rule cover it?
+4. Dependency advisories were not checked (no audit tool installed).
+5. Old Next #4 (remove `doormath-main-dataset` worktree and `main-dataset` branch) still open;
+   left alone in this pass.
+
+**Next:** review and merge the branch; then old Next #1 (figure recheck after the rebuild).
+
 ## 2026-12-03 13:26
 
 **Started from:** the live app reading its own packaged test data.
