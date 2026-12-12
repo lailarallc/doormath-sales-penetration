@@ -148,6 +148,10 @@ def test_deliverable_carries_basis_window_and_convention(tmp_path):
     assert "distribution penetration" in html
     assert "week convention: week_ending_saturday" in html
     assert "Window: scan weeks" in html
+    # No-dash rule: the span reads "<start> to <end>", never an en or em dash.
+    window_line = html.split("Window: scan weeks", 1)[1].split("</div>", 1)[0]
+    assert " to " in window_line
+    assert "\u2013" not in window_line and "\u2014" not in window_line
     assert "DRAFT" in html
 
 
@@ -164,8 +168,8 @@ def test_window_label_tracks_scan_span_not_a_hardcode(tmp_path):
     cfg = _write_config(tmp_path)
     first_a = min(WEEKS)
     early_b = first_a - timedelta(weeks=20)  # still a Saturday, on-grid
-    win_a = f"scan weeks {first_a.strftime('%b %d, %Y')} – {AS_OF.strftime('%b %d, %Y')}"
-    win_b = f"scan weeks {early_b.strftime('%b %d, %Y')} – {AS_OF.strftime('%b %d, %Y')}"
+    win_a = f"scan weeks {first_a.strftime('%b %d, %Y')} to {AS_OF.strftime('%b %d, %Y')}"
+    win_b = f"scan weeks {early_b.strftime('%b %d, %Y')} to {AS_OF.strftime('%b %d, %Y')}"
 
     res_a = client_mode.run(str(cfg), str(tmp_path / "out_a"), _args(str(sp), str(ap), str(stp)))
     html_a = Path(res_a["report"]).read_text(encoding="utf-8")

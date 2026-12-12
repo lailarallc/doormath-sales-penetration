@@ -282,7 +282,7 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
     summary, exceptions = compute_penetration(scans, auth, stores, as_of, threshold)
     first, last = scans["week_ending"].min(), scans["week_ending"].max()
     window_label = (
-        f"scan weeks {first.strftime('%b %d, %Y')} – {last.strftime('%b %d, %Y')} "
+        f"scan weeks {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')} "
         f"· as of {as_of.strftime('%b %d, %Y')}"
     )
 
