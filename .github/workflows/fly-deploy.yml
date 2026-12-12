@@ -18,6 +18,8 @@ jobs:
   tests:
     name: Pre-deploy tests
     runs-on: ubuntu-latest
+    # A hung run must not hold the deploy for the 6-hour default.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
