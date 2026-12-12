@@ -6,8 +6,9 @@ name: tests
 # stand-in data and removes DATABASE_URL. No secrets. The client-mode tests skip
 # here (lailara_engagement is private); client-mode.yml covers them.
 #
-# This job does not gate fly-deploy.yml. Making the deploy wait for it is an
-# owner decision (see HANDOFF.md, Needs you).
+# This job does not gate fly-deploy.yml by itself; workflows can't `needs:` each
+# other. Branch claude/deploy-needs-tests-2026-12-12 repeats these commands as a
+# `tests` job inside fly-deploy.yml and makes the deploy wait for it.
 
 on:
   push:

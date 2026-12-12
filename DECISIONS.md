@@ -1,5 +1,27 @@
 # Door Math — Decisions
 
+## 2026-12-12 — NEEDS-YOU fix brief (owner rulings applied; calls recorded for review)
+
+**Every dependency is pinned with `==` to the version in the local dev environment (#30, #31).**
+Owner approved pins with no version change. "Resolved" was read as the global Python 3.13
+environment the suite runs in here (dash 4.2.0, plotly 6.8.0, pandas 2.3.3, numpy 2.4.6,
+dash-ag-grid 31.3.1, gunicorn 23.0.0, flask 3.0.3, jinja2 3.1.6, pytest 8.4.2, ruff 0.15.13,
+pypdf 6.14.2, fonttools 4.62.1, weasyprint 68.1, lailara-palette 2.1.0,
+cinderhaven-store-universe 0.1.0). The production image was not inspected (no live access), so
+the next deploy may move a package to these versions if Fly had resolved newer ones. A pip
+dry-run resolves the set on Linux for Python 3.11 (Dockerfile) and 3.12 (CI). Transitive
+dependencies stay unpinned. Bump a pin on purpose, and bump the local-package pins in the same
+commit as their `packages/*/pyproject.toml` version. pip-audit not run (new tool).
+
+**The no-dash rule covers the client deliverable (#51).** Owner ruling. The window label reads
+"to"; review then found the same defect in the report `<title>`, the readiness report title and
+the no-warnings line, all fixed. The `_fmt_pct` missing-value placeholder ("—" in a table cell)
+is left: it is a placeholder, not prose, and needs a ruling on its replacement.
+
+**The deploy gate is on its own branch (#32).** `claude/deploy-needs-tests-2026-12-12` adds a
+`tests` job to `fly-deploy.yml` and `needs: tests` on deploy. Merge this improve branch first:
+`ruff check .` fails on main today, so the gate would block every deploy.
+
 ## 2026-12-11 — Improvement pass (unattended; safe defaults taken for the owner)
 
 **`client_mode.py` ignores E501 file-wide.** Its long lines sit inside the HTML/CSS report
@@ -15,9 +37,11 @@ default: `fly-deploy.yml` is a production path, so making it wait for tests is t
 and is not edited here.
 
 **ruff stays unpinned (`ruff>=0.4`).** Pinning is a dependency version change; owner's call.
+(Superseded 2026-12-12, see the entry above.)
 
 **The en dash in the client-mode report window label stays.** Whether the no-dash page-text rule
 covers the client deliverable is an owner ruling, and `tests/test_client_mode.py` asserts it.
+(Superseded 2026-12-12, see the entry above.)
 
 **The 2026-08-05 `*52` weeks-silent entry below is superseded.** The live read (2026-12-02)
 replaced that code: `app/views/exceptions.py` no longer does week-string arithmetic, and

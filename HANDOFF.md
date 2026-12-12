@@ -5,6 +5,14 @@
 **Live on the main Cinderhaven dataset (2026-12-03, code commit c330f2c).** See the
 2026-12-03 entry below. Text under "July 2026 state" is history.
 
+## 2026-12-12 — NEEDS-YOU fix brief
+
+- 2026-12-12: #30 DONE — ruff pinned to 0.15.13 in the dev extra the CI lint step installs (ea23bf8).
+- 2026-12-12: #31 PARTIAL — every requirement pinned to the locally resolved version (4ee6da1); pip-audit not run (new tool, BLOCKED).
+- 2026-12-12: #51 DONE — client-mode window label reads "to" (f9128ed); report titles and no-warnings line de-dashed too (45c920b). `_fmt_pct` "—" placeholder left for a ruling.
+- 2026-12-12: #32 DONE on branch `claude/deploy-needs-tests-2026-12-12` (worktree `doormath-sales-penetration-deploy-needs-tests-2026-12-12`): deploy `needs: tests` (8cbbfec, 2166058). Merge this improve branch first; `ruff check .` fails on main.
+- Tests: full suite 242 passed, 5 skipped before and after; client-mode 8 passed; golden 3 passed.
+
 ## 2026-12-11 — /improve pass (unattended batch)
 
 **Branch:** `claude/improve-2026-12-11`, worktree
