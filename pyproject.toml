@@ -3,23 +3,26 @@ name = "doormath-sales-penetration"
 version = "0.1.0"
 description = "Distribution penetration tracker — door counts, ACV%, TDP trends, and authorization gap analysis for CPG brands"
 requires-python = ">=3.11"
+# Every dependency is pinned (2026-12-12) to the version resolved in the local
+# dev environment where the full suite passes. Change a pin on purpose, not by
+# accident of the next build.
 dependencies = [
-    "dash>=3.0",
-    "plotly>=6.0",
-    "pandas>=2.0",
-    "numpy>=1.24",
-    "dash-ag-grid>=31.0",
-    "gunicorn>=22.0",
+    "dash==4.2.0",
+    "plotly==6.8.0",
+    "pandas==2.3.3",
+    "numpy==2.4.6",
+    "dash-ag-grid==31.3.1",
+    "gunicorn==23.0.0",
     # wsgi.py imports flask directly for the health-check endpoint. Dash pulls
     # flask in today, but relying on a transitive dependency for a direct import
     # means a future Dash release could break startup before health checks pass.
-    "flask>=3.0",
-    "jinja2>=3.1",
+    "flask==3.0.3",
+    "jinja2==3.1.6",
     # Same pinned driver as Void Finder.
     "psycopg2-binary==2.9.12",
     # Local package under packages/. Install it by path before this project;
     # the name does not resolve from a package index. See the README Quick start.
-    "lailara-palette",
+    "lailara-palette==2.1.0",
 ]
 
 [project.optional-dependencies]
@@ -27,8 +30,8 @@ dependencies = [
 # bytes does not work — WeasyPrint writes objects into compressed /ObjStm.
 # ruff is pinned so a new ruff release cannot turn the CI lint step red
 # (tests.yml installs ruff from this extra).
-dev = ["pytest>=8.0", "ruff==0.15.13", "pypdf>=4.0", "fonttools>=4.40", "cinderhaven-store-universe"]
-pdf = ["weasyprint>=68.0,<69.0"]
+dev = ["pytest==8.4.2", "ruff==0.15.13", "pypdf==6.14.2", "fonttools==4.62.1", "cinderhaven-store-universe==0.1.0"]
+pdf = ["weasyprint==68.1"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
