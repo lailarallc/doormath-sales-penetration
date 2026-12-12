@@ -152,6 +152,8 @@ def test_deliverable_carries_basis_window_and_convention(tmp_path):
     window_line = html.split("Window: scan weeks", 1)[1].split("</div>", 1)[0]
     assert " to " in window_line
     assert "\u2013" not in window_line and "\u2014" not in window_line
+    title = html.split("<title>", 1)[1].split("</title>", 1)[0]
+    assert "\u2013" not in title and "\u2014" not in title
     assert "DRAFT" in html
 
 
@@ -213,7 +215,9 @@ def test_off_convention_week_blocks(tmp_path):
     cfg = _write_config(tmp_path)
     res = client_mode.run(str(cfg), str(tmp_path / "out"), _args(str(sp), str(ap), str(stp)))
     assert res["status"] == "blocked"
-    assert "Saturday" in Path(res["readiness_reports"]["scans"]).read_text(encoding="utf-8")
+    readiness = Path(res["readiness_reports"]["scans"]).read_text(encoding="utf-8")
+    assert "Saturday" in readiness
+    assert "Door Math Data Readiness Report: scans" in readiness  # no-dash rule
 
 
 def test_header_mapping(tmp_path):

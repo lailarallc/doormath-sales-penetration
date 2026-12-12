@@ -134,7 +134,7 @@ def _deliverable_html(
     lim_html = "".join(f"<li>{esc(x)}</li>" for x in limitations)
     return f"""<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width, initial-scale=1">
-<title>Distribution Penetration &amp; Weeks-Silent — {esc(config.client_name)}</title>
+<title>Distribution Penetration &amp; Weeks-Silent: {esc(config.client_name)}</title>
 <style>{_css(draft)}</style></head>
 <body class="{draft_class.strip()}"><main class=ll-page>
 <header class=ll-header>
@@ -269,7 +269,7 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
                 provenance=provenance,
                 draft=not final,
                 basename=f"data-readiness-{key}",
-                title=f"Door Math Data Readiness Report — {key}",
+                title=f"Door Math Data Readiness Report: {key}",
             )
             written[key] = paths["html"]
         return {"status": "blocked", "blocked_files": list(blocked), "readiness_reports": written}
@@ -292,7 +292,7 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
             if f.severity == "warning":
                 limitations.append(f"[{key}] {f.message}")
     if not limitations:
-        limitations.append("No warnings — all three inputs passed preflight cleanly.")
+        limitations.append("No warnings. All three inputs passed preflight cleanly.")
 
     csv_path = out / "weeks-silent-exceptions.csv"
     exceptions.to_csv(csv_path, index=False)
