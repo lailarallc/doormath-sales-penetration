@@ -246,15 +246,9 @@
         grid-template-columns: 1fr;
     }
 
+    /* Tabs wrap to a second line instead of scrolling sideways. */
     .custom-tabs {
-        overflow-x: auto;
-        overflow-y: hidden;
-        white-space: nowrap;
-        scrollbar-width: none;
-    }
-
-    .custom-tabs::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap;
     }
 
     .custom-tab {
@@ -612,8 +606,8 @@ select:focus {
     }
 }
 
-/* Phone: tables scroll sideways instead of breaking words. */
-@media (max-width: 768px) {
+/* Narrow tablet: tables scroll sideways instead of breaking words. */
+@media (min-width: 641px) and (max-width: 768px) {
   #tab-content div:has(> table) {
     overflow-x: auto;
   }
@@ -626,6 +620,60 @@ select:focus {
     word-break: normal;
     overflow-wrap: normal;
   }
+}
+
+/* Phone (640px and below): each table row stacks as a labeled block, one line
+   per cell with its column name on the left (design system, Tables > Mobile).
+   No scroll box and no fixed minimum width. Cell padding, alignment and borders
+   are inline styles from td_style(), hence !important. */
+@media (max-width: 640px) {
+    .dm-stack,
+    .dm-stack tbody,
+    .dm-stack tr,
+    .dm-stack td {
+        display: block;
+        width: 100%;
+    }
+
+    .dm-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .dm-stack tr {
+        border-bottom: 1px solid var(--ll-london-85);
+        padding: 8px 0;
+    }
+
+    .dm-stack td {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 3px 12px !important;
+        border-bottom: none !important;
+        text-align: right !important;
+        overflow-wrap: anywhere;
+    }
+
+    .dm-stack td::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        max-width: 50%;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ll-london-35);
+    }
+
+    /* Lead cell (the row's name) reads as the block's title. */
+    .dm-stack td:first-child {
+        font-weight: 600;
+    }
 }
 
 /* Values under a trend chart. */
