@@ -369,10 +369,7 @@ def _build_gap_chart(bar_data, name_key, selected=None):
             orientation="h",
             marker=dict(
                 color=GAP_BAR,
-                opacity=[
-                    0.25 if selected and n != selected else 1.0
-                    for n in names
-                ],
+                opacity=[0.25 if selected and n != selected else 1.0 for n in names],
             ),
             text=[
                 f"{fmt_number(g)} ({fmt_pct(g / d['authorized_pairs'])})"
@@ -588,9 +585,7 @@ def _update_door_count_view(filter_json, active_tab):
 
     # Trend vs prior quarter
     if prior_q:
-        prior_pct, _, _ = _compute_penetration(
-            _filter_auth_from_dict(filters, prior_q), [prior_q]
-        )
+        prior_pct, _, _ = _compute_penetration(_filter_auth_from_dict(filters, prior_q), [prior_q])
         delta = current_pct - prior_pct
         if delta > 0:
             trend_text = f"↑ {abs(delta) * 100:.1f} points from prior quarter"
@@ -670,7 +665,12 @@ def _update_revenue_at_risk(filter_json, active_tab):
     value = gap_value(_filter_auth_from_dict(filters))
     flag = spec_flag(value["per_pair_week"])
     if value["pairs"] == 0:
-        return "0 authorized pairs not scanning", "", "", "Every authorized item-store pair is scanning this quarter."
+        return (
+            "0 authorized pairs not scanning",
+            "",
+            "",
+            "Every authorized item-store pair is scanning this quarter.",
+        )
 
     hero_risk = [
         f"{value['pairs']:,} authorized pairs not scanning: ",

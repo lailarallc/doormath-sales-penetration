@@ -52,7 +52,7 @@ def store_label(store_id):
     if isinstance(store_id, str):
         for partner_id in _BY_ID:
             if store_id.startswith(partner_id + "-"):
-                return store_id[len(partner_id) + 1:]
+                return store_id[len(partner_id) + 1 :]
     return store_id
 
 

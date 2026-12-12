@@ -55,7 +55,8 @@ TERM_DEFINITIONS = {
         "Of the authorized item-store pairs, the share that is actually "
         "scanning, weighted by store volume tier (high = 3, medium = 2, low = 1) as a "
         "proxy for dollar volume. It is not true all-commodity volume (ACV). Being in 30% "
-        "of the largest stores is worth far more reach than 30% of small ones. Every authorized pair "
+        "of the largest stores is worth far more reach than 30% of small ones. "
+        "Every authorized pair "
         "contributes its store's weight to the denominator, so a store with 50 "
         "authorized items but only 30 scanning contributes 60% of its potential "
         "weight. Read it as an execution rate against shelf space you already "
@@ -66,8 +67,10 @@ TERM_DEFINITIONS = {
         "Each item's share of total addressable store weight, summed across "
         "your items. It captures both breadth (how many doors) and depth (how "
         "many of your items per door) in a single number. Note the base differs "
-        "from tier-weighted distribution: TDP divides by every addressable store counted once, while "
-        "tier-weighted distribution divides by every authorized item-store pair. The two therefore do "
+        "from tier-weighted distribution: TDP divides by every addressable store "
+        "counted once, while "
+        "tier-weighted distribution divides by every authorized item-store pair. "
+        "The two therefore do "
         "not add up to one another: TDP measures reach across the market, "
         "tier-weighted distribution measures execution against authorizations.",
     ),
@@ -408,8 +411,7 @@ def unfiltered_data_callout(filters):
     if not product_lines:
         parts.append("product lines")
     return annotation_callout(
-        f"No {' or '.join(parts)} selected, showing all data. "
-        f"Use the filter bar to narrow results."
+        f"No {' or '.join(parts)} selected, showing all data. Use the filter bar to narrow results."
     )
 
 
