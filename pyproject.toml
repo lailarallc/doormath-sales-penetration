@@ -29,8 +29,9 @@ dependencies = [
 # pypdf parses the produced PDF in tests/test_pdf_fonts.py. Grepping the raw
 # bytes does not work — WeasyPrint writes objects into compressed /ObjStm.
 # ruff is pinned so a new ruff release cannot turn the CI lint step red
-# (tests.yml installs ruff from this extra).
-dev = ["pytest==8.4.2", "ruff==0.15.13", "pypdf==6.14.2", "fonttools==4.62.1", "cinderhaven-store-universe==0.1.0"]
+# (tests.yml installs ruff from this extra). brotli lets fontTools read the
+# .woff2 fonts in tests/test_pdf_fonts.py; WeasyPrint brings it at run time.
+dev = ["pytest==8.4.2", "ruff==0.15.13", "pypdf==6.14.2", "fonttools==4.62.1", "brotli==1.2.0", "cinderhaven-store-universe==0.1.0"]
 pdf = ["weasyprint==68.1"]
 
 [tool.setuptools.packages.find]
