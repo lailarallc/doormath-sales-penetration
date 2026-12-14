@@ -9,9 +9,9 @@ from dash import Input, Output, State, callback, dcc, html, no_update
 from app.calculations import filter_auth
 from app.components import (
     dark_callout_card,
+    stack_on_phones,
     stat_card,
     stat_card_row,
-    stack_on_phones,
     td_style,
     term_disclosure,
     th_style,

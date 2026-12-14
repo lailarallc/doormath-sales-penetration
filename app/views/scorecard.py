@@ -23,10 +23,10 @@ from app.calculations import (
 from app.components import (
     error_banner,
     rebuild_notice,
-    synthetic_notice,
+    stack_on_phones,
     stat_card,
     stat_card_row,
-    stack_on_phones,
+    synthetic_notice,
     td_style,
     term_disclosure,
     th_style,

@@ -26,7 +26,6 @@ import html
 from pathlib import Path
 
 import pandas as pd
-
 from lailara_engagement import (
     build_provenance,
     load_config,
@@ -64,8 +63,11 @@ def compute_penetration(scans, auth, stores, as_of, threshold_weeks):
     addressable = len(auth_pairs)
 
     pos_scans = scans[(scans["week_ending"] <= as_of) & (scans["units_sold"] > 0)]
-    last_scan = (pos_scans.groupby(["sku", "store_id"], as_index=False)["week_ending"]
-                 .max().rename(columns={"week_ending": "last_scan_week"}))
+    last_scan = (
+        pos_scans.groupby(["sku", "store_id"], as_index=False)["week_ending"]
+        .max()
+        .rename(columns={"week_ending": "last_scan_week"})
+    )
     carrying_pairs = last_scan.drop_duplicates(["sku", "store_id"])
     # carrying = authorized pairs present in the scan set
     carrying = auth_pairs.merge(carrying_pairs, on=["sku", "store_id"], how="inner")
@@ -74,7 +76,9 @@ def compute_penetration(scans, auth, stores, as_of, threshold_weeks):
     merged = auth_pairs.merge(last_scan, on=["sku", "store_id"], how="left")
     merged = merged.merge(
         stores[["store_id", "retailer_id", "chain_name", "region", "volume_tier"]],
-        on="store_id", how="left")
+        on="store_id",
+        how="left",
+    )
 
     def weeks_between(a, b):  # whole weeks from a to b
         return ((b - a).dt.days // 7).clip(lower=0)
@@ -87,8 +91,9 @@ def compute_penetration(scans, auth, stores, as_of, threshold_weeks):
     merged["last_scan_date"] = merged["last_scan_week"].dt.strftime("%Y-%m-%d").fillna("Never")
 
     exceptions = merged[merged["weeks_silent"] > threshold_weeks].copy()
-    exceptions = exceptions.sort_values(["weeks_silent", "sku", "store_id"],
-                                        ascending=[False, True, True]).reset_index(drop=True)
+    exceptions = exceptions.sort_values(
+        ["weeks_silent", "sku", "store_id"], ascending=[False, True, True]
+    ).reset_index(drop=True)
 
     summary = {
         "addressable_pairs": addressable,
@@ -105,14 +110,23 @@ def _fmt_pct(v):
     return "—" if v is None else f"{v * 100:.1f}%"
 
 
-def _deliverable_html(config, summary, exceptions, window_label, week_conv,
-                      limitations, provenance: Provenance, *, draft: bool) -> str:
+def _deliverable_html(
+    config,
+    summary,
+    exceptions,
+    window_label,
+    week_conv,
+    limitations,
+    provenance: Provenance,
+    *,
+    draft: bool,
+) -> str:
     esc = html.escape
     draft_class = " ll-draft" if draft else ""
     top = exceptions.head(30)
     ex_rows = "".join(
-        f"<tr><td>{esc(str(r['store_id']))}</td><td>{esc(str(r.get('chain_name','')))}</td>"
-        f"<td>{esc(str(r['sku']))}</td><td>{esc(str(r.get('region','')))}</td>"
+        f"<tr><td>{esc(str(r['store_id']))}</td><td>{esc(str(r.get('chain_name', '')))}</td>"
+        f"<td>{esc(str(r['sku']))}</td><td>{esc(str(r.get('region', '')))}</td>"
         f"<td>{esc(str(r['last_scan_date']))}</td>"
         f"<td class=num>{int(r['weeks_silent'])}</td></tr>"
         for _, r in top.iterrows()
@@ -120,7 +134,7 @@ def _deliverable_html(config, summary, exceptions, window_label, week_conv,
     lim_html = "".join(f"<li>{esc(x)}</li>" for x in limitations)
     return f"""<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width, initial-scale=1">
-<title>Distribution Penetration &amp; Weeks-Silent — {esc(config.client_name)}</title>
+<title>Distribution Penetration &amp; Weeks-Silent: {esc(config.client_name)}</title>
 <style>{_css(draft)}</style></head>
 <body class="{draft_class.strip()}"><main class=ll-page>
 <header class=ll-header>
@@ -134,9 +148,9 @@ def _deliverable_html(config, summary, exceptions, window_label, week_conv,
   </div>
 </header>
 <section class=ll-banner>
-  <div class=ll-score>{_fmt_pct(summary['penetration'])} distribution penetration</div>
-  <div>{summary['carrying_pairs']:,} carrying of {summary['addressable_pairs']:,} authorized
-       item-store pairs · {summary['n_exceptions']:,} silent &gt; {summary['threshold_weeks']} weeks</div>
+  <div class=ll-score>{_fmt_pct(summary["penetration"])} distribution penetration</div>
+  <div>{summary["carrying_pairs"]:,} carrying of {summary["addressable_pairs"]:,} authorized
+       item-store pairs · {summary["n_exceptions"]:,} silent &gt; {summary["threshold_weeks"]} weeks</div>
   <div class=ll-basis>Basis: carrying authorized pairs ÷ addressable authorized pairs
        · weeks-silent by date arithmetic on the declared week grid<br>
        Window: {esc(window_label)} · week convention: {esc(week_conv)}</div>
@@ -161,7 +175,9 @@ def _css(draft: bool) -> str:
         ".ll-draft::before{content:'DRAFT';position:fixed;top:50%;left:50%;"
         "transform:translate(-50%,-50%) rotate(-32deg);font-family:var(--s);"
         "font-size:22vw;font-weight:700;color:rgba(204,16,10,.06);z-index:0;"
-        "pointer-events:none;white-space:nowrap}" if draft else ""
+        "pointer-events:none;white-space:nowrap}"
+        if draft
+        else ""
     )
     return f"""
 :root{{--s:{P.LL_SERIF};--f:{P.LL_SANS}}}
@@ -203,15 +219,18 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
     config = load_config(config_path)
     inputs = _resolve_inputs(config, args)
     week_conv_name, _wd = pos.resolve_week_convention(config)
-    threshold = int((config.basis or {}).get("silence_threshold_weeks", DEFAULT_SILENCE_THRESHOLD_WEEKS))
+    threshold = int(
+        (config.basis or {}).get("silence_threshold_weeks", DEFAULT_SILENCE_THRESHOLD_WEEKS)
+    )
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     required = {
         # Door Math is a distribution/penetration tool — units, not dollars.
-        "scans": pos.scan_spec(tool=TOOL, version=TOOL_VERSION,
-                               week_convention=week_conv_name, require_dollars=False),
+        "scans": pos.scan_spec(
+            tool=TOOL, version=TOOL_VERSION, week_convention=week_conv_name, require_dollars=False
+        ),
         "authorizations": pos.authorization_spec(tool=TOOL, version=TOOL_VERSION),
         "stores": pos.store_spec(tool=TOOL, version=TOOL_VERSION),
     }
@@ -226,22 +245,32 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
         reads[key], reports[key], frames[key] = read, report, frame
 
     reports["scans"].disclosures.append(
-        pos.declared_disclosures(week_conv_name, "retail_scan")[0])  # week-convention line
+        pos.declared_disclosures(week_conv_name, "retail_scan")[0]
+    )  # week-convention line
 
     blocked = {k: r for k, r in reports.items() if not r.passed}
     provenance = build_provenance(
-        tool=TOOL, tool_version=TOOL_VERSION, inputs=[reads[k] for k in required],
+        tool=TOOL,
+        tool_version=TOOL_VERSION,
+        inputs=[reads[k] for k in required],
         config=config,
-        validation_status=validation_status_label("failed" if blocked else "clean",
-                                                   sum(r.n_warnings for r in reports.values())),
+        validation_status=validation_status_label(
+            "failed" if blocked else "clean", sum(r.n_warnings for r in reports.values())
+        ),
         extra={"Week convention": week_conv_name},
     )
     if blocked:
         written = {}
         for key, report in blocked.items():
-            paths = write_report(report, config, str(out), provenance=provenance, draft=not final,
-                                 basename=f"data-readiness-{key}",
-                                 title=f"Door Math Data Readiness Report — {key}")
+            paths = write_report(
+                report,
+                config,
+                str(out),
+                provenance=provenance,
+                draft=not final,
+                basename=f"data-readiness-{key}",
+                title=f"Door Math Data Readiness Report: {key}",
+            )
             written[key] = paths["html"]
         return {"status": "blocked", "blocked_files": list(blocked), "readiness_reports": written}
 
@@ -252,8 +281,10 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
 
     summary, exceptions = compute_penetration(scans, auth, stores, as_of, threshold)
     first, last = scans["week_ending"].min(), scans["week_ending"].max()
-    window_label = (f"scan weeks {first.strftime('%b %d, %Y')} – {last.strftime('%b %d, %Y')} "
-                    f"· as of {as_of.strftime('%b %d, %Y')}")
+    window_label = (
+        f"scan weeks {first.strftime('%b %d, %Y')} to {last.strftime('%b %d, %Y')} "
+        f"· as of {as_of.strftime('%b %d, %Y')}"
+    )
 
     limitations = []
     for key, report in reports.items():
@@ -261,24 +292,42 @@ def run(config_path: str, out_dir: str, args, *, final: bool = False) -> dict:
             if f.severity == "warning":
                 limitations.append(f"[{key}] {f.message}")
     if not limitations:
-        limitations.append("No warnings — all three inputs passed preflight cleanly.")
+        limitations.append("No warnings. All three inputs passed preflight cleanly.")
 
     csv_path = out / "weeks-silent-exceptions.csv"
     exceptions.to_csv(csv_path, index=False)
     html_path = out / "distribution-penetration.html"
-    html_path.write_text(_deliverable_html(config, summary, exceptions, window_label,
-                                            week_conv_name, limitations, provenance, draft=not final),
-                         encoding="utf-8")
-    return {"status": "ok", "penetration": summary["penetration"],
-            "n_exceptions": summary["n_exceptions"], "report": str(html_path),
-            "exceptions_csv": str(csv_path), "n_warnings": sum(r.n_warnings for r in reports.values())}
+    html_path.write_text(
+        _deliverable_html(
+            config,
+            summary,
+            exceptions,
+            window_label,
+            week_conv_name,
+            limitations,
+            provenance,
+            draft=not final,
+        ),
+        encoding="utf-8",
+    )
+    return {
+        "status": "ok",
+        "penetration": summary["penetration"],
+        "n_exceptions": summary["n_exceptions"],
+        "report": str(html_path),
+        "exceptions_csv": str(csv_path),
+        "n_warnings": sum(r.n_warnings for r in reports.values()),
+    }
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="doormath client mode")
     ap.add_argument("--config", required=True)
-    ap.add_argument("--scans"); ap.add_argument("--auth"); ap.add_argument("--stores")
-    ap.add_argument("--out", default="client-output"); ap.add_argument("--final", action="store_true")
+    ap.add_argument("--scans")
+    ap.add_argument("--auth")
+    ap.add_argument("--stores")
+    ap.add_argument("--out", default="client-output")
+    ap.add_argument("--final", action="store_true")
     args = ap.parse_args(argv)
     result = run(args.config, args.out, args, final=args.final)
     if result["status"] == "blocked":
@@ -286,8 +335,10 @@ def main(argv=None) -> int:
         for key, path in result["readiness_reports"].items():
             print(f"  {key}: {path}")
         return 3
-    print(f"penetration {result['penetration']*100:.1f}% · {result['n_exceptions']:,} weeks-silent exceptions"
-          + (f" · {result['n_warnings']} warning(s)" if result["n_warnings"] else ""))
+    print(
+        f"penetration {result['penetration'] * 100:.1f}% · {result['n_exceptions']:,} weeks-silent exceptions"
+        + (f" · {result['n_warnings']} warning(s)" if result["n_warnings"] else "")
+    )
     print(f"report -> {result['report']}\ncsv    -> {result['exceptions_csv']}")
     return 0
 

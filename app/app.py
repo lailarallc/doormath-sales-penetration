@@ -9,9 +9,21 @@ app = dash.Dash(
     title="Door Math: Distribution Penetration",
     meta_tags=[
         {"name": "viewport", "content": "width=device-width, initial-scale=1"},
-        {"name": "description", "content": "Which stores actually carry a brand versus which were authorized: the gap where revenue quietly dies."},
+        {
+            "name": "description",
+            "content": (
+                "Which stores actually carry a brand versus which were authorized: "
+                "the gap where revenue quietly dies."
+            ),
+        },
         {"property": "og:title", "content": "Door Math: Distribution Penetration"},
-        {"property": "og:description", "content": "Which stores actually carry a brand versus which were authorized: the gap where revenue quietly dies."},
+        {
+            "property": "og:description",
+            "content": (
+                "Which stores actually carry a brand versus which were authorized: "
+                "the gap where revenue quietly dies."
+            ),
+        },
         {"property": "og:type", "content": "website"},
         {"property": "og:url", "content": "https://doormath.lailarallc.com/"},
         {"property": "og:image", "content": "https://lailarallc.com/og/s/doormath.png"},

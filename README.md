@@ -10,7 +10,7 @@ Of the stores that could carry an item, how many actually do — and is that num
 - **Tier-weighted distribution**: share of authorized pairs scanning, weighted by store volume tier
 - **TDP (Total Distribution Points)** — each item's share of total store weight, summed across items; captures breadth and depth
 - **Authorized vs scanning gap** — the delta between "retailer says yes" and "the shelf says yes"
-- **Slow-leak detection**: any item that whose share of authorized stores scanning fell more than 10 points from its peak quarter
+- **Slow-leak detection**: any item whose share of authorized stores scanning fell more than 10 points from its peak quarter
 
 Four views: Door Count (current state), Trends (tier-weighted distribution and TDP), Exceptions (authorized-but-not-scanning), Scorecard (one-page PDF summary).
 

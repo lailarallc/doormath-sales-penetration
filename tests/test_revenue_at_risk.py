@@ -14,7 +14,9 @@ WEEKS = pd.date_range("2025-10-04", "2025-12-27", freq="7D")
 
 def _frames(scans, auth_rows, stores):
     return {
-        "stores": pd.DataFrame(stores, columns=["store_id", "retailer_id", "region", "volume_tier"]),
+        "stores": pd.DataFrame(
+            stores, columns=["store_id", "retailer_id", "region", "volume_tier"]
+        ),
         "auth": pd.DataFrame(
             auth_rows, columns=["sku", "store_id", "authorized_date", "deauthorized_date"]
         ),

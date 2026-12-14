@@ -500,8 +500,7 @@ def _update_trends_charts(filter_json, active_tab):
     else:
         leak_children.append(
             _slow_leak_note(
-                "None found in this period. No item fell more than 10 points from its "
-                "best quarter."
+                "None found in this period. No item fell more than 10 points from its best quarter."
             )
         )
 
