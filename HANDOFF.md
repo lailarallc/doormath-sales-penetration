@@ -412,3 +412,15 @@ From the audit, deliberately deferred rather than missed:
 - `app/calculations.py` — metric functions using pre-aggregated data (calc_penetration_rate, calc_acv_pct, calc_tdp)
 - `app/views/` — 4 view modules, all import from app.data and app.calculations
 - `.cache/` — parquet cache for pre-aggregated frames (gitignored)
+
+## 2026-12-20 10:45
+
+**What changed:** setup-flyctl is pinned to 1.6
+
+**Why:** It was an unpinned master on the deploy path (NEEDS-YOU #144).
+
+**State:** One line in fly-deploy.yml. The deploy already waited for the tests.
+
+**Next:** Nothing open from this change.
+
+---
