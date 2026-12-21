@@ -16,7 +16,7 @@ dependencies = [
     # wsgi.py imports flask directly for the health-check endpoint. Dash pulls
     # flask in today, but relying on a transitive dependency for a direct import
     # means a future Dash release could break startup before health checks pass.
-    "flask==3.0.3",
+    "flask==3.1.3",
     "jinja2==3.1.6",
     # Same pinned driver as Void Finder.
     "psycopg2-binary==2.9.12",
@@ -31,8 +31,8 @@ dependencies = [
 # ruff is pinned so a new ruff release cannot turn the CI lint step red
 # (tests.yml installs ruff from this extra). brotli lets fontTools read the
 # .woff2 fonts in tests/test_pdf_fonts.py; WeasyPrint brings it at run time.
-dev = ["pytest==8.4.2", "ruff==0.15.13", "pypdf==6.14.2", "fonttools==4.62.1", "brotli==1.2.0", "cinderhaven-store-universe==0.1.0"]
-pdf = ["weasyprint==68.1"]
+dev = ["pytest==9.0.3", "ruff==0.15.13", "pypdf==6.21.4", "fonttools==4.62.1", "brotli==1.2.1", "cinderhaven-store-universe==0.1.0"]
+pdf = ["weasyprint==70.0"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

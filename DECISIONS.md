@@ -1,5 +1,11 @@
 # Door Math — Decisions
 
+## 2026-12-21 — Five pins moved for security alerts
+
+**Bumped on purpose (owner, OPEN-ITEMS #74 and #75):** weasyprint 70.0, flask 3.1.3, pytest 9.0.3,
+pypdf 6.21.4, brotli 1.2.1. WeasyPrint crosses two major versions, so the PDF was rendered in both
+production images and compared page by page: no pixel, word position or font changed.
+
 ## 2026-12-12 — NEEDS-YOU fix brief (owner rulings applied; calls recorded for review)
 
 **Every dependency is pinned with `==` to the version in the local dev environment (#30, #31).**

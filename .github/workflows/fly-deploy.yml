@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   # The full pytest suite and ruff lint must pass before a deploy. These are the
   # same commands tests.yml runs (on claude/improve-2026-12-11); workflows can't
