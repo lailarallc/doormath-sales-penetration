@@ -236,3 +236,9 @@ def test_header_mapping(tmp_path):
     res = client_mode.run(str(cfg), str(tmp_path / "out"), _args(str(sp), str(ap), str(stp)))
     assert res["status"] == "ok"
     assert res["penetration"] == 0.8333
+
+
+def test_missing_percentage_reads_n_a_not_a_dash():
+    # A table cell with no value reads "n/a" (OPEN-ITEMS #55), never a dash.
+    assert client_mode._fmt_pct(None) == "n/a"
+    assert client_mode._fmt_pct(0.1234) == "12.3%"
