@@ -16,7 +16,7 @@ commit as their `packages/*/pyproject.toml` version. pip-audit not run (new tool
 **The no-dash rule covers the client deliverable (#51).** Owner ruling. The window label reads
 "to"; review then found the same defect in the report `<title>`, the readiness report title and
 the no-warnings line, all fixed. The `_fmt_pct` missing-value placeholder ("—" in a table cell)
-is left: it is a placeholder, not prose, and needs a ruling on its replacement.
+was left for a ruling; ruled 2026-12-20 (OPEN-ITEMS #55): it reads "n/a", as for the EDI tool.
 
 **The deploy gate is on its own branch (#32).** `claude/deploy-needs-tests-2026-12-12` adds a
 `tests` job to `fly-deploy.yml` and `needs: tests` on deploy. Merge this improve branch first:

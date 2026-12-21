@@ -107,7 +107,8 @@ def compute_penetration(scans, auth, stores, as_of, threshold_weeks):
 
 
 def _fmt_pct(v):
-    return "—" if v is None else f"{v * 100:.1f}%"
+    # A missing value reads "n/a", as ruled for the EDI tool (OPEN-ITEMS #55); no dash.
+    return "n/a" if v is None else f"{v * 100:.1f}%"
 
 
 def _deliverable_html(
