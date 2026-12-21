@@ -436,3 +436,15 @@ From the audit, deliberately deferred rather than missed:
 **Next:** None for this item.
 
 ---
+
+## 2026-12-21 12:24
+
+**What changed:** WeasyPrint 68.1 to 70.0, flask 3.0.3 to 3.1.3, pytest 8.4.2 to 9.0.3, pypdf 6.14.2 to 6.21.4, brotli 1.2.0 to 1.2.1; `permissions: contents: read` in every workflow that lacked it.
+
+**Why:** OPEN-ITEMS #74 and #75. 36 Dependabot alerts; the workflows now say how little access their token needs.
+
+**State:** PDF rendered in the old and new production images (normal, long and empty data): every page is pixel-identical, every word in the same place, same fonts. Full suite passes in the new Linux image, including the PDF tests CI skips.
+
+**Next:** Nothing open from this change.
+
+---
