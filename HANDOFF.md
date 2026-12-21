@@ -424,3 +424,15 @@ From the audit, deliberately deferred rather than missed:
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-20 19:56
+
+**What changed:** Client-mode report: a missing percentage reads n/a, not a dash (PR #10, 4064954)
+
+**Why:** OPEN-ITEMS #55, ruled as for the EDI tool.
+
+**State:** 244 tests pass, ruff clean, client-mode and deploy green; doormath.lailarallc.com 200 (the change is in the client report, not the live page).
+
+**Next:** None for this item.
+
+---
