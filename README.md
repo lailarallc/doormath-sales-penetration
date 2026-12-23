@@ -60,14 +60,9 @@ WeasyPrint requires pango/cairo system libraries. On Debian/Ubuntu:
 apt-get install libpango-1.0-0 libpangoft2-1.0-0 libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-xlib-2.0-0 fonts-liberation
 ```
 
-PDF generation works inside the Docker container. On Windows, the scorecard screen view works but PDF download is unavailable.
+PDF generation works on Linux with those packages, and in the deployed app. On Windows, the scorecard screen view works but PDF download is unavailable.
 
-### Docker
-
-```
-docker build -t doormath .
-docker run -p 8050:8050 -e DATABASE_URL doormath
-```
+Fly.io builds the production image from `Dockerfile` on its own servers.
 
 ### Tests
 
