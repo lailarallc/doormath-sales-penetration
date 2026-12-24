@@ -55,7 +55,7 @@ LL_SEPARATOR = "#e0e0e0"
 LL_SURFACE = "#f2f2f2"
 
 # ── Dark card tokens ──────────────────────────────────────
-LL_CARD_BG = "#1a1a1a"
+LL_CARD_BG = "#12231d"
 LL_CARD_TEXT = "#ffffff"
 LL_CARD_SUBTITLE = "#d8d8d8"
 LL_CARD_MUTED = "#9a9a9a"
