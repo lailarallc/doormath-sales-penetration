@@ -48,6 +48,9 @@ select = ["E", "F", "I", "W"]
 # The long lines are inside the client report's HTML/CSS f-string template;
 # wrapping them would change the rendered output.
 "client_mode.py" = ["E501"]
+# Copied byte for byte from the platform; rewrapping them here would break the match.
+"quarantine/truth_gate.py" = ["E501"]
+"scripts/render_canon_figures.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages/cinderhaven-store-universe/tests"]
