@@ -448,3 +448,15 @@ From the audit, deliberately deferred rather than missed:
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-23 23:06
+
+**What changed:** Dark card background is the dark forest #12231d.
+
+**Why:** The design system moved the dark card to the dark forest on 2026-12-23.
+
+**State:** `packages/lailara-palette/lailara_palette/__init__.py` changed; 244 tests pass, 5 skipped. The vendored `assets/lailara-frame.css` still has #1a1a1a. Not deployed or released ([skip ci]).
+
+**Next:** Re-vendor the frame CSS so its card background matches.
+
+---
