@@ -29,6 +29,10 @@ No dash-bootstrap-components — lailara-frame.css is the design system.
 - Dates come from the last week in the data (`DATA_AS_OF`); never use `datetime.now()`
 - Show retailer labels (`reference/retailer_display_labels.json`), never a real retailer name; no em or en dashes in page text
 - "Retailer" not "banner" — consistent terminology throughout
+- Voice v3: read lailara-blog-engine\docs\voice-guide.md and its
+  specimens before writing any copy a visitor can see. A working
+  consultant showing a peer her work and inviting them to check it.
+  Clear, direct, warm. Never sarcastic, never stuffy.
 - All charts: Economist style, SVG-based, horizontal gridlines only, text labels on every data point (trend charts: values in a list under the chart)
 - Click-to-pin interactions (not hover tooltips) per Lailara design system
 
