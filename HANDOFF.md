@@ -460,3 +460,15 @@ From the audit, deliberately deferred rather than missed:
 **Next:** Re-vendor the frame CSS so its card background matches.
 
 ---
+
+## 2026-12-24 10:42
+
+**What changed:** Voice v3 bullet added.
+
+**Why:** Shawn approved voice v3 on 2026-12-23; it replaces the Economist voice.
+
+**State:** `CLAUDE.md` only; no code or figure changed. The "Economist style" chart rule is unchanged.
+
+**Next:** Nothing open from this change.
+
+---
