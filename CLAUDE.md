@@ -33,7 +33,7 @@ No dash-bootstrap-components — lailara-frame.css is the design system.
   specimens before writing any copy a visitor can see. A working
   consultant showing a peer her work and inviting them to check it.
   Clear, direct, warm. Never sarcastic, never stuffy.
-- All charts: Economist style, SVG-based, horizontal gridlines only, text labels on every data point (trend charts: values in a list under the chart)
+- All charts: the design system chart style, SVG-based, horizontal gridlines only, text labels on every data point (trend charts: values in a list under the chart)
 - Click-to-pin interactions (not hover tooltips) per Lailara design system
 
 Never write secrets, tokens, or passwords into tracked files, READMEs, or commit messages — use environment variables and secret stores only.
