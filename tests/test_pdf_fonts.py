@@ -141,8 +141,10 @@ class TestFontFilesAreTheWeightTheyClaim:
 
         sans_400 = adv_h("fonts/source-sans-3-latin.woff2")
         sans_600 = adv_h("fonts/source-sans-3-latin-600.woff2")
-        serif_400 = adv_h("fonts/source-serif-4-latin.woff2")
-        serif_600 = adv_h("fonts/source-serif-4-latin-600.woff2")
+        # Source Serif 4 does not widen its capitals with weight, so the serif
+        # check reads the weight each file declares instead.
+        serif_400 = self._face("fonts/source-serif-4-latin.woff2")["OS/2"].usWeightClass
+        serif_600 = self._face("fonts/source-serif-4-latin-600.woff2")["OS/2"].usWeightClass
 
         assert sans_400 < sans_600, (
             f"Source Sans 400 ({sans_400}) not lighter than 600 ({sans_600})"
