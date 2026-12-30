@@ -163,8 +163,8 @@ class TestTemplateColors:
             "#0d0d0d",  # INK
             "#333333",  # TEXT_PRIMARY
             "#1f2e7a",  # CHICAGO_20
-            "#158f75",  # HK_35
-            "#b82d4a",  # TOKYO_40
+            "#00775a",  # HK_35
+            "#b04468",  # TOKYO_40
         ]
 
         # Remove all Jinja2 {{ ... }} expressions before checking
