@@ -22,10 +22,10 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE = Path(__file__).resolve().parent.parent / "app" / "templates" / "scorecard.html"
 
 EXPECTED_FACES = [
-    ("Playfair Display", "400", "fonts/playfair-display-latin.woff2"),
-    ("Playfair Display", "700", "fonts/playfair-display-latin-700.woff2"),
-    ("Playfair Display", "400", "fonts/playfair-display-latin-ext.woff2"),
-    ("Playfair Display", "700", "fonts/playfair-display-latin-ext-700.woff2"),
+    ("Source Serif 4", "400", "fonts/source-serif-4-latin.woff2"),
+    ("Source Serif 4", "600", "fonts/source-serif-4-latin-600.woff2"),
+    ("Source Serif 4", "400", "fonts/source-serif-4-latin-ext.woff2"),
+    ("Source Serif 4", "600", "fonts/source-serif-4-latin-ext-600.woff2"),
     ("Source Sans 3", "400", "fonts/source-sans-3-latin.woff2"),
     ("Source Sans 3", "600", "fonts/source-sans-3-latin-600.woff2"),
     ("Source Sans 3", "400", "fonts/source-sans-3-latin-ext.woff2"),
@@ -69,7 +69,7 @@ class TestFontWiring:
 
         from app.pdf import _assets_base_url
 
-        resolved = urljoin(_assets_base_url(), "fonts/playfair-display-latin-700.woff2")
+        resolved = urljoin(_assets_base_url(), "fonts/source-serif-4-latin-600.woff2")
         path = Path(url2pathname(resolved.replace("file:///", "/").replace("file://", "")))
         if not path.is_file():  # Windows drive-letter form
             path = Path(url2pathname(resolved[len("file:///") :]))
@@ -141,14 +141,14 @@ class TestFontFilesAreTheWeightTheyClaim:
 
         sans_400 = adv_h("fonts/source-sans-3-latin.woff2")
         sans_600 = adv_h("fonts/source-sans-3-latin-600.woff2")
-        serif_400 = adv_h("fonts/playfair-display-latin.woff2")
-        serif_700 = adv_h("fonts/playfair-display-latin-700.woff2")
+        serif_400 = adv_h("fonts/source-serif-4-latin.woff2")
+        serif_600 = adv_h("fonts/source-serif-4-latin-600.woff2")
 
         assert sans_400 < sans_600, (
             f"Source Sans 400 ({sans_400}) not lighter than 600 ({sans_600})"
         )
-        assert serif_400 < serif_700, (
-            f"Playfair 400 ({serif_400}) not lighter than 700 ({serif_700})"
+        assert serif_400 < serif_600, (
+            f"Source Serif 400 ({serif_400}) not lighter than 600 ({serif_600})"
         )
 
 
@@ -229,16 +229,16 @@ class TestRenderedPdfEmbedsBrandFonts:
                     out[name] = max(out.get(name, 0), _glyph_count(f))
         return out
 
-    def test_embeds_playfair_and_source_sans(self):
+    def test_embeds_source_serif_and_source_sans(self):
         fonts = self._fonts(self._pdf_bytes())
         assert fonts, "no fonts found — the PDF parse failed, not the fix"
-        assert any("Playfair" in n for n in fonts), f"Playfair Display missing; got {list(fonts)}"
-        assert any("Source" in n for n in fonts), f"Source Sans 3 missing; got {list(fonts)}"
+        assert any("Serif" in n for n in fonts), f"Source Serif 4 missing; got {list(fonts)}"
+        assert any("Sans" in n for n in fonts), f"Source Sans 3 missing; got {list(fonts)}"
 
     def test_body_and_heading_type_are_brand_fonts(self):
         """The brand faces must carry the bulk of the text, not a handful of glyphs."""
         fonts = self._fonts(self._pdf_bytes())
-        brand = {n: c for n, c in fonts.items() if "Playfair" in n or "Source" in n}
+        brand = {n: c for n, c in fonts.items() if "Source" in n}
         assert brand, f"no brand fonts embedded; got {fonts}"
         assert max(brand.values()) > 30, (
             f"brand fonts carry too few glyphs to be doing the body text: {brand}"
