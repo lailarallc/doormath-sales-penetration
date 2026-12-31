@@ -242,3 +242,19 @@ def test_missing_percentage_reads_n_a_not_a_dash():
     # A table cell with no value reads "n/a" (OPEN-ITEMS #55), never a dash.
     assert client_mode._fmt_pct(None) == "n/a"
     assert client_mode._fmt_pct(0.1234) == "12.3%"
+
+
+def test_the_command_line_refuses_while_client_mode_is_reworked(tmp_path):
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "client_mode.py"
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, str(script), "--config", "any.yml", "--out", str(out)],
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode != 0
+    assert "being reworked" in done.stderr
+    assert not out.exists()
