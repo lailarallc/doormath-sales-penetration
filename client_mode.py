@@ -345,4 +345,8 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(main())
+    # Off by owner ruling, 2026-12-31. The rework restores raise SystemExit(main()).
+    raise SystemExit(
+        "Client mode is being reworked and is switched off for now. "
+        "Nothing was run and no report was written."
+    )
